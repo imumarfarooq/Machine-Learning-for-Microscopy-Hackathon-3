@@ -1,4 +1,4 @@
-"""Non-interactive runner for Phase 3B.1 Z Height-only baseline experiments."""
+"""Non-interactive runner for single-channel Phase 3B.1 baseline experiments."""
 
 from __future__ import annotations
 
@@ -20,8 +20,12 @@ from src.visualization import display_limits, save_figure
 
 from .evaluation import boundary_overlap, candidate_region_statistics, mask_iou
 from .threshold_methods import threshold_segmentation
-from .topology_audit import topography_robustness_audit
+from .topology_audit import topography_robustness_audit as intensity_robustness_audit
 from .watershed_methods import marker_controlled_watershed
+
+
+DEFAULT_CHANNEL = "Z Height"
+SUPPORTED_CHANNELS = (DEFAULT_CHANNEL, "Aux4", "Aux5")
 
 
 def load_config(path: Path | str) -> dict[str, Any]:
@@ -36,38 +40,42 @@ def load_config(path: Path | str) -> dict[str, Any]:
     return config
 
 
-def discover_z_height_inputs(
+def discover_channel_inputs(
     project_root: Path,
     config: dict[str, Any],
     *,
+    channel: str = DEFAULT_CHANNEL,
     material: str | None = None,
     position: str | None = None,
 ) -> pd.DataFrame:
-    """Return exactly the configured material-position Z Height source TIFFs."""
+    """Return exactly one source TIFF per requested material and position."""
     dataset_root = (project_root / config["dataset_root"]).resolve()
     inventory = build_dataset_inventory(dataset_root)
     expected_shape = tuple(config["expected_shape"])
     rows = inventory.loc[
-        (inventory["channel"] == "Z Height")
+        (inventory["channel"] == channel)
         & (inventory["material"].isin(config["materials"]))
         & (inventory["position"].isin(config["positions"]))
     ].copy()
-    if rows["error"].notna().any():
-        raise ValueError("One or more requested Z Height inputs are unreadable")
     if material is not None:
         rows = rows.loc[rows["material"] == material].copy()
     if position is not None:
         rows = rows.loc[rows["position"] == position].copy()
+    if rows["error"].notna().any():
+        raise ValueError(f"One or more requested {channel} inputs are unreadable")
     expected_count = (1 if material is not None else len(config["materials"])) * (1 if position is not None else len(config["positions"]))
     if len(rows) != expected_count:
-        raise ValueError(f"Expected {expected_count} requested Z Height inputs, found {len(rows)}")
+        raise ValueError(f"Expected {expected_count} requested {channel} inputs, found {len(rows)}")
     if rows.duplicated(["material", "position"]).any():
-        raise ValueError("More than one Z Height input exists for a material-position")
+        raise ValueError(f"More than one {channel} input exists for a material-position")
     if not rows["shape"].map(lambda value: tuple(value) == expected_shape).all():
-        raise ValueError(f"Not all Z Height inputs have expected shape {expected_shape}")
-    rows["input_kind"] = config["input_kind"]
+        raise ValueError(f"Not all {channel} inputs have expected shape {expected_shape}")
+    rows["input_kind"] = config["input_kind"] if channel == DEFAULT_CHANNEL else "original_source_tiff"
     rows["source_relative_to_repository"] = rows["path"].map(lambda value: str(Path(value).resolve().relative_to(project_root.parent.parent)))
     return rows.sort_values(["material", "position"], kind="stable").reset_index(drop=True)
+
+
+discover_z_height_inputs = discover_channel_inputs
 
 
 def _safe_name(*parts: str) -> str:
@@ -78,22 +86,25 @@ def _write_manifest(inputs: pd.DataFrame, output_path: Path, config: dict[str, A
     records = []
     for row in inputs.to_dict("records"):
         records.append({
-            "material": row["material"], "position": row["position"], "channel": "Z Height",
+            "material": row["material"], "position": row["position"], "channel": row["channel"],
             "filename": row["filename"], "source_path": row["path"],
             "source_relative_to_repository": row["source_relative_to_repository"],
             "input_kind": row["input_kind"], "shape": list(row["shape"]), "dtype": row["dtype"],
             "minimum": row["minimum"], "maximum": row["maximum"], "mean": row["mean"],
-            "preprocessing_source": "source filename identifies flattened topography; no Phase 3B transformation before baseline methods",
+            "preprocessing_source": (
+                "source filename identifies flattened topography; no Phase 3B transformation before baseline methods"
+                if row["channel"] == DEFAULT_CHANNEL else "original source TIFF; no Phase 3B transformation before baseline methods"
+            ),
             "phase2_derived": False,
         })
     output_path.write_text(json.dumps({"inputs": records, "config": config}, indent=2), encoding="utf-8")
 
 
-def _plot_selected_comparison(image: np.ndarray, labels_by_method: dict[str, np.ndarray], title: str, output_path: Path, percentiles: tuple[float, float]) -> None:
+def _plot_selected_comparison(image: np.ndarray, labels_by_method: dict[str, np.ndarray], title: str, output_path: Path, percentiles: tuple[float, float], channel: str) -> None:
     figure, axes = plt.subplots(2, 4, figsize=(15, 7.4), constrained_layout=True)
     low, high = display_limits(image, percentiles)
     axes[0, 0].imshow(image, cmap="gray", vmin=low, vmax=high)
-    axes[0, 0].set_title("Z Height input\n(display p1–p99)")
+    axes[0, 0].set_title(f"{channel} input\n(display p1–p99)")
     for index, (method, labels) in enumerate(labels_by_method.items(), start=1):
         axes[0, index].imshow(labels, cmap="nipy_spectral", interpolation="nearest")
         axes[0, index].set_title(f"{method} candidate labels")
@@ -107,7 +118,7 @@ def _plot_selected_comparison(image: np.ndarray, labels_by_method: dict[str, np.
     axes[1, 3].set_title("candidate boundary comparison")
     for axis in axes.flat:
         axis.set(xticks=[], yticks=[])
-    figure.suptitle(f"{title}: Z Height-only candidate morphology boundaries", y=1.02)
+    figure.suptitle(f"{title}: {channel}-only candidate morphology boundaries", y=1.02)
     save_figure(figure, output_path)
     plt.close(figure)
 
@@ -130,7 +141,7 @@ def _plot_individual_overlay(
     plt.close(figure)
 
 
-def _plot_material_panel(records: list[dict[str, Any]], output_path: Path, material: str, percentiles: tuple[float, float]) -> None:
+def _plot_material_panel(records: list[dict[str, Any]], output_path: Path, material: str, percentiles: tuple[float, float], channel: str) -> None:
     figure, axes = plt.subplots(len(records), 4, figsize=(12, 3.1 * len(records)), squeeze=False, constrained_layout=True)
     for row, record in enumerate(records):
         image, labels = record["image"], record["labels"]
@@ -139,12 +150,12 @@ def _plot_material_panel(records: list[dict[str, Any]], output_path: Path, mater
         axes[row, 0].set_ylabel(record["position"])
         for column, method in enumerate(("otsu", "adaptive", "watershed"), start=1):
             axes[row, column].imshow(labels[method], cmap="nipy_spectral", interpolation="nearest")
-        for column, name in enumerate(("Z Height", "Otsu", "Adaptive", "Watershed")):
+        for column, name in enumerate((channel, "Otsu", "Adaptive", "Watershed")):
             if row == 0:
                 axes[row, column].set_title(name)
         for axis in axes[row]:
             axis.set(xticks=[], yticks=[])
-    figure.suptitle(f"{material}: selected Z Height candidate-label baselines", y=1.01)
+    figure.suptitle(f"{material}: selected {channel} candidate-label baselines", y=1.01)
     save_figure(figure, output_path)
     plt.close(figure)
 
@@ -206,7 +217,8 @@ def _plot_failure_cases(
         image, labels = record["image"], record["labels"][method]
         low, high = display_limits(image, percentiles)
         axes[row, 0].imshow(image, cmap="gray", vmin=low, vmax=high)
-        axes[row, 0].set_title(f"{metric['material']} {metric['position']}: input")
+        input_name = "input" if record["channel"] == DEFAULT_CHANNEL else f"{record['channel']} input"
+        axes[row, 0].set_title(f"{metric['material']} {metric['position']}: {input_name}")
         axes[row, 1].imshow(image, cmap="gray", vmin=low, vmax=high)
         axes[row, 1].contour(find_boundaries(labels, mode="outer"), levels=[0.5], colors=["cyan"], linewidths=0.6)
         axes[row, 1].set_title(f"{reason}\n{method}: {int(metric['region_count'])} candidate regions")
@@ -300,20 +312,32 @@ def _write_report(
 def run_experiment(
     config_path: Path | str,
     *,
+    channel: str = DEFAULT_CHANNEL,
+    output_directory: Path | str | None = None,
     material: str | None = None,
     position: str | None = None,
     write_report: bool = True,
 ) -> dict[str, Path | None]:
-    """Run all configured Z Height-only baseline experiments and save outputs."""
+    """Run the configured baseline grid on one input channel per field."""
     config_path = Path(config_path).resolve()
     project_root = config_path.parents[1]
     config = load_config(config_path)
+    if channel not in SUPPORTED_CHANNELS:
+        raise ValueError(f"Unsupported input channel: {channel}")
+    if channel != DEFAULT_CHANNEL and output_directory is None:
+        raise ValueError(f"{channel} requires a new output directory")
+    output_root = (project_root / config["output_directory"]).resolve()
+    if output_directory is not None:
+        output_root = Path(output_directory).resolve()
+        config["output_directory"] = str(output_root)
+    inputs = discover_channel_inputs(project_root, config, channel=channel, material=material, position=position)
+    if output_directory is not None:
+        output_root.mkdir(parents=True, exist_ok=False)
     np.random.seed(int(config["random_seed"]))
-    output_root = project_root / config["output_directory"]
+    audit_table = "topography_robustness_audit.csv" if channel == DEFAULT_CHANNEL else "intensity_robustness_audit.csv"
     masks_dir, boundaries_dir, overlays_dir, figures_dir, tables_dir, manifest_dir = [output_root / name for name in ("masks", "boundaries", "overlays", "figures", "tables", "manifests")]
     for directory in (masks_dir, boundaries_dir, overlays_dir, figures_dir, tables_dir, manifest_dir):
         directory.mkdir(parents=True, exist_ok=True)
-    inputs = discover_z_height_inputs(project_root, config, material=material, position=position)
     _write_manifest(inputs, manifest_dir / "input_provenance.json", config)
 
     metric_rows: list[dict[str, Any]] = []
@@ -324,7 +348,7 @@ def run_experiment(
     selected_ids = config["selected_config_ids"]
     for input_row in inputs.to_dict("records"):
         image = tifffile.imread(input_row["path"])
-        base = {key: input_row[key] for key in ("material", "position", "filename", "input_kind", "source_relative_to_repository")}
+        base = {key: input_row[key] for key in ("material", "position", "filename", "input_kind", "source_relative_to_repository", "channel")}
         labels_by_id: dict[str, np.ndarray] = {}
         details_by_id: dict[str, dict[str, Any]] = {}
         for entry in config["threshold_grid"]:
@@ -355,21 +379,24 @@ def run_experiment(
             area_rows.extend({**base, "config_id": config_id, "family": "watershed", "area_pixels": int(area)} for area in areas)
         selected_labels = {method: labels_by_id[config_id] for method, config_id in selected_ids.items()}
         stem = _safe_name(base["material"], base["position"])
-        _plot_selected_comparison(image, selected_labels, f"{base['material']} {base['position']}", figures_dir / f"comparison_{stem}.png", percentiles)
+        _plot_selected_comparison(image, selected_labels, f"{base['material']} {base['position']}", figures_dir / f"comparison_{stem}.png", percentiles, channel)
+        overlay_title = f"{base['material']} {base['position']}"
+        if channel != DEFAULT_CHANNEL:
+            overlay_title = f"{overlay_title} {channel}"
         for method, labels in selected_labels.items():
             _plot_individual_overlay(
                 image,
                 labels,
-                title=f"{base['material']} {base['position']}: {method} candidate boundary overlay",
+                title=f"{overlay_title}: {method} candidate boundary overlay",
                 output_path=overlays_dir / f"overlay_{stem}_{method}.png",
                 percentiles=percentiles,
             )
         selected_records.append({**base, "image": image, "labels": selected_labels})
-        for audit in topography_robustness_audit(image, **config["topography_audit"]):
+        for audit in intensity_robustness_audit(image, **config["topography_audit"]):
             audit_rows.append({**base, **audit})
 
     metrics = pd.DataFrame(metric_rows)
-    areas = pd.DataFrame(area_rows, columns=["material", "position", "filename", "input_kind", "source_relative_to_repository", "config_id", "family", "area_pixels"])
+    areas = pd.DataFrame(area_rows, columns=["material", "position", "filename", "input_kind", "source_relative_to_repository", "config_id", "family", "area_pixels", "channel"])
     audit = pd.DataFrame(audit_rows)
     agreements = []
     for record in selected_records:
@@ -379,6 +406,7 @@ def run_experiment(
                 first_labels, second_labels = record["labels"][first], record["labels"][second]
                 agreements.append({
                     "material": record["material"], "position": record["position"], "method_a": first, "method_b": second,
+                    "channel": channel,
                     "mask_iou": mask_iou(first_labels > 0, second_labels > 0),
                     "boundary_overlap": boundary_overlap(first_labels, second_labels),
                     "interpretation": "candidate-method agreement; not ground-truth accuracy",
@@ -386,31 +414,31 @@ def run_experiment(
     agreement_frame = pd.DataFrame(agreements)
     metrics.to_csv(tables_dir / "segmentation_diagnostics.csv", index=False)
     areas.to_csv(tables_dir / "region_areas_pixels.csv", index=False)
-    audit.to_csv(tables_dir / "topography_robustness_audit.csv", index=False)
+    audit.to_csv(tables_dir / audit_table, index=False)
     agreement_frame.to_csv(tables_dir / "selected_method_agreement.csv", index=False)
     metrics.groupby(["family", "config_id"], dropna=False).agg(
         images=("filename", "count"), region_count_mean=("region_count", "mean"), region_count_std=("region_count", "std"),
         boundary_length_mean_pixels=("boundary_length_pixels", "mean"), small_region_mean=("very_small_region_count", "mean"),
-    ).reset_index().to_csv(tables_dir / "parameter_sensitivity_summary.csv", index=False)
+    ).reset_index().assign(channel=channel).to_csv(tables_dir / "parameter_sensitivity_summary.csv", index=False)
     metrics.groupby(["material", "family", "config_id"], dropna=False).agg(
         images=("filename", "count"), region_count_mean=("region_count", "mean"), region_count_std=("region_count", "std"),
         boundary_length_mean_pixels=("boundary_length_pixels", "mean"), border_region_fraction_mean=("border_region_fraction", "mean"),
-    ).reset_index().to_csv(tables_dir / "materialwise_segmentation_summary.csv", index=False)
+    ).reset_index().assign(channel=channel).to_csv(tables_dir / "materialwise_segmentation_summary.csv", index=False)
     metrics.groupby(["position", "family", "config_id"], dropna=False).agg(
         images=("filename", "count"), region_count_mean=("region_count", "mean"), boundary_length_mean_pixels=("boundary_length_pixels", "mean"),
         border_region_fraction_mean=("border_region_fraction", "mean"),
-    ).reset_index().to_csv(tables_dir / "positionwise_segmentation_summary.csv", index=False)
+    ).reset_index().assign(channel=channel).to_csv(tables_dir / "positionwise_segmentation_summary.csv", index=False)
     experiment_summary = {
         "scope": "candidate morphological segmentation diagnostics; not physical grain identification",
         "input_count": int(len(inputs)),
         "candidate_output_count": int(len(metrics)),
-        "inputs": inputs[["material", "position", "filename", "input_kind", "shape", "dtype"]].to_dict("records"),
+        "inputs": inputs[["material", "position", "filename", "input_kind", "shape", "dtype", "channel"]].to_dict("records"),
         "configuration_ids": metrics["config_id"].drop_duplicates().tolist(),
         "region_count_range": {"minimum": int(metrics["region_count"].min()), "maximum": int(metrics["region_count"].max())},
         "tables": [
             "segmentation_diagnostics.csv", "region_areas_pixels.csv", "materialwise_segmentation_summary.csv",
             "positionwise_segmentation_summary.csv", "parameter_sensitivity_summary.csv",
-            "selected_method_agreement.csv", "topography_robustness_audit.csv",
+            "selected_method_agreement.csv", audit_table,
         ],
     }
     (manifest_dir / "experiment_summary.json").write_text(
@@ -419,21 +447,31 @@ def run_experiment(
     )
     for material in sorted({record["material"] for record in selected_records}):
         records = [record for record in selected_records if record["material"] == material]
-        _plot_material_panel(records, figures_dir / f"material_{_safe_name(material)}.png", material, percentiles)
+        _plot_material_panel(records, figures_dir / f"material_{_safe_name(material)}.png", material, percentiles, channel)
     _plot_summary_figures(metrics, areas, figures_dir)
     _plot_failure_cases(selected_records, metrics.loc[metrics["selected_for_visualization"]], figures_dir / "failure_case_panels.png", percentiles)
-    report = _write_report(project_root, output_root, inputs, metrics, agreement_frame, config) if write_report else None
+    report = None
+    if write_report and channel == DEFAULT_CHANNEL and output_directory is None:
+        report = _write_report(project_root, output_root, inputs, metrics, agreement_frame, config)
     return {"output_root": output_root, "report": report, "manifest": manifest_dir / "input_provenance.json"}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Phase 3B.1 Z Height-only baseline experiments.")
+    parser = argparse.ArgumentParser(description="Run Phase 3B.1 baseline experiments on one channel.")
     parser.add_argument("--config", type=Path, default=Path("configs/phase3b_baseline_config.yaml"))
     parser.add_argument("--material", help="Run only one configured material (validation use).")
     parser.add_argument("--position", help="Run only one configured position (validation use).")
+    parser.add_argument("--channel", choices=SUPPORTED_CHANNELS, default=DEFAULT_CHANNEL, help="Input channel (default: Z Height).")
+    parser.add_argument("--output-dir", type=Path, help="New output directory, required for Aux4 and Aux5.")
     arguments = parser.parse_args()
+    if arguments.channel != DEFAULT_CHANNEL and arguments.output_dir is None:
+        parser.error("--output-dir is required for Aux4 and Aux5")
+    if arguments.output_dir is not None and arguments.output_dir.exists():
+        parser.error("--output-dir must not exist")
     outputs = run_experiment(
         arguments.config,
+        channel=arguments.channel,
+        output_directory=arguments.output_dir,
         material=arguments.material,
         position=arguments.position,
         write_report=not bool(arguments.material or arguments.position),

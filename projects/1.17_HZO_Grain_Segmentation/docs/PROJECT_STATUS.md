@@ -17,9 +17,11 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
 | Phase 3B.1: Baseline implementation and nine-image experiment | **COMPLETED** | Z Height-only candidate diagnostics; [baseline report](../reports/phase3b_baseline_report.md), `../results/phase3b_baselines/` |
 | Physical grain-boundary validation | **INCOMPLETE** | No expert masks, independent structural reference, or physical pixel calibration |
 | Phase 3B.2: Refinement methodology | **DEFERRED** | Revisit after baseline failure-case review and obtaining validation evidence |
-| Independent SDM amplitude/phase segmentation | **NOT STARTED** | Aux4/Aux5 labels are confirmed by the supplied channel legend; segmentation and acquisition-specific interpretation remain pending |
+| Independent SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs for HZO Position 2 with the unchanged eight-setting grid |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
-| Multimodal integration | **NOT STARTED** | Requires metadata, correspondence confirmation, and registration evaluation |
+| Joint SDM segmentation | **EXPLORATORY RUN COMPLETED** | Three variants on the stored HZO Position 2 grids. Registered integration remains pending. |
+| Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. Nine-field expansion awaits pilot review and approval. |
+| Full-field marker refinement | **LIMITED PILOT COMPLETED** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). Refinement reduced candidate counts. Physical accuracy remains unverified. |
 | Channel-effectiveness comparison | **PENDING** | Exploratory channel similarity exists; controlled boundary-effectiveness testing is pending |
 | Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
 | Material comparison | **PENDING** | Existing material-wise values are candidate diagnostics, not validated grain-size comparisons |
@@ -68,10 +70,70 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
   not segmentation accuracy.
 - The complete test suite passed: 21 tests.
 
-The nine-image experiment is complete, but its output remains a Z Height-only
-candidate-morphology baseline. It does not validate physical grain boundaries.
-No independent segmentation has been run on Aux4 or Aux5, and no multichannel
-segmentation or controlled channel-effectiveness comparison has been completed.
+The nine-image experiment establishes the Z Height candidate-morphology
+baseline. Physical validation and controlled channel-effectiveness testing
+remain pending.
+
+### Independent SDM pilot on HZO Position 2
+
+The local Windows follow-up reproduced the Z Height masks and boundaries for
+HZO Position 2, then ran the same eight Phase 3B.1 configurations separately
+on the original Aux4 and Aux5 TIFFs. The manifests identify the source
+channel and configuration. See the [experiment index](EXPERIMENT_INDEX.md)
+for the local run locations.
+
+| Selected configuration | Aux4 candidate regions | Aux5 candidate regions | Cross-channel boundary IoU |
+| --- | ---: | ---: | ---: |
+| `otsu_open1_close1_min16` | 66 | 152 | 0.086 |
+| `adaptive_b31_o0_open1_close1_min16` | 144 | 240 | 0.103 |
+| `watershed_s1_d9_min16` | 115 | 151 | 0.108 |
+
+Across all eight settings, candidate foreground IoU was 0.309–0.529 and
+candidate boundary IoU was 0.072–0.123 in the stored pixel coordinates.
+Registration and correspondence still need independent confirmation before
+interpreting spatial differences. The observed counts describe algorithm
+outputs on a single position.
+
+### Joint SDM pilot on HZO Position 2
+
+The gradient correlation peaked at zero shift. Absolute rank correlation
+peaked at an Aux5 shift of (+6, +3) pixels, with inconsistent quadrant
+maxima. No shift was applied to the nominal segmentation. The exploratory
+pilot retains the stored coordinate grids and reports the effect of small
+Aux5 translations separately.
+
+Mask intersection, equal-weight edge watershed, and Aux4-weighted edge
+watershed produced 206, 148, and 150 nominal candidate regions, respectively.
+The two watershed variants had boundary IoU 0.951 with each other. Relative
+to the nominal maps, preprocessing perturbations yielded boundary IoU
+0.174–0.954 across the three variants, and shifts of 1–2 pixels yielded
+0.228–0.489. These diagnostics measure output sensitivity on one field.
+
+The local workspace run `outputs/hzo_position2_aux4_aux5_joint/` contains
+the Russian report, manifest, TIFF masks and boundary maps, figures, and
+tables. It includes comparisons against all eight previous configurations
+for each individual channel. See the [experiment index](EXPERIMENT_INDEX.md).
+
+### Next milestone: one-field validation feasibility
+
+The local `data/` hierarchy contains no files. The supplied acquisition tree
+contains 36 TIFFs and no separate files with other extensions. File inventory
+and [methodology](RESEARCH_METHODOLOGY.md) leave a matched expert or structural
+reference unconfirmed. The repository README documents dataset provenance.
+Ask the organizers to confirm any official scoring rubric before selecting
+project evaluation metrics.
+
+- Request the HZO Position 2 acquisition IDs; confirm that Z Height, Aux4,
+  Aux5, and the proposed reference cover the same field of view. Obtain the
+  scan size or pixel spacing, orientation, and any transforms.
+- Obtain expert boundary annotations or a correlated structural map for that
+  field. Record who produced it, which boundaries it represents, and how
+  uncertain or out-of-frame regions are marked.
+- Record registration residuals and decide the boundary-matching tolerance
+  before looking at method scores. Keep the existing baseline grid fixed.
+  Use the single field to test whether the reference and evaluation protocol
+  are usable. Generalization and processing-condition comparisons require
+  independently sampled fields and confirmed metadata.
 
 ## Prioritized remaining roadmap
 
@@ -80,8 +142,8 @@ segmentation or controlled channel-effectiveness comparison has been completed.
    orientation/channel-pairing information, and the meanings of Positions 1–3.
 2. Obtain expert-annotated masks or a correlated structural reference and
    review Phase 3B.1 parameter sensitivity/failure cases with the data provider.
-3. Run independent, recorded segmentation on SDM amplitude (Aux4) and phase
-   (Aux5), retaining candidate-only interpretation until reference validation.
+3. Review the HZO Position 2 SDM pilot with the data provider and record
+   ambiguous image features for the reference review.
 4. Compare channel effectiveness with a controlled, predeclared test against
    an independent boundary reference.
 5. Evaluate multimodal segmentation/fusion only after field-of-view

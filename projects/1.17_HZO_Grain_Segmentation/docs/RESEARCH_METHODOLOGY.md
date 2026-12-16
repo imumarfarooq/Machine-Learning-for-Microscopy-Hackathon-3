@@ -54,12 +54,20 @@ boundary/instance measurements.
 
 ## Deferred work
 
+The HZO Position 2 follow-up tests mask intersection and two edge-driven
+watersheds on the stored Aux4/Aux5 grids. Its translation scores did not
+establish a common registration. The results are exploratory segmentation
+and perturbation diagnostics on exported codes. Complex amplitude/phase
+combination requires a confirmed common harmonic, amplitude transfer
+function, phase units, wrapping period, phase reference, and registered
+fields of view. See [joint pilot status](PROJECT_STATUS.md#joint-sdm-pilot-on-hzo-position-2).
+
 The repository-level `[ Channel Information ].txt` legend identifies Aux4 as
 SDM amplitude and Aux5 as SDM phase. These channel labels are confirmed; their
 acquisition settings, calibration, units, phase convention, and exact
-field-of-view correspondence/registration are not. Independent segmentation
-has not been performed. AFM error/deflection data has not been identified and
-therefore has not been analysed. KPFM Potential is an additional exploratory
+field-of-view correspondence/registration are not. The independent single-channel
+pilot covers HZO Position 2 and is recorded in [project status](PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2).
+AFM error/deflection data has not been identified for analysis. KPFM Potential is an additional exploratory
 channel, not an explicit core challenge input.
 
 No channel may be fused solely because images have equal pixel dimensions.

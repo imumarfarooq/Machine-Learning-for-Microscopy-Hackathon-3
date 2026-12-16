@@ -15,14 +15,19 @@ included in this branch.
 | Literature and methodology | Completed | Valency MCP retrieval log | `reports/literature_review.md` | [Valency log](../reports/valency_research_log.md), [Kim review](../reports/professor_yunseok_kim_research_review.md) |
 | One-image baseline validation | Completed | `configs/phase3b_baseline_config.yaml` | HZO Position 2 candidate maps/overlays and diagnostics | [Checkpoint 3 report](../reports/phase3b_checkpoint3_validation.md) |
 | Nine-image baseline diagnostics | Completed | `configs/phase3b_baseline_config.yaml` | `results/phase3b_baselines/{masks,boundaries,overlays,figures,tables,manifests}/` | [Phase 3B.1 report](../reports/phase3b_baseline_report.md) |
+| HZO Position 2 Windows control | Completed | Phase 3B.1 grid, default Z Height | Local Windows workspace `outputs/phase3b_hzo_position2_windows/` | Local `outputs/phase3b_windows_report.md` |
+| HZO Position 2 independent SDM pilot | Completed | Phase 3B.1 grid, `--channel Aux4` and `--channel Aux5` in separate runs | Local Windows workspace `outputs/phase3b_hzo_position2_aux4/` and `outputs/phase3b_hzo_position2_aux5/` | [Pilot results](PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2) |
+| HZO Position 2 joint SDM pilot | Exploratory run completed | `python -m src.segmentation.joint_experiment` with the original Phase 3B.1 grid and two independent run directories | Local Windows workspace `outputs/hzo_position2_aux4_aux5_joint/` | Local `report.md` and [project status](PROJECT_STATUS.md#joint-sdm-pilot-on-hzo-position-2) |
+| HZO Position 2 full-field boundary pilot | Technical pilot completed | `python -m src.segmentation.boundary_pilot` with three archived single-channel runs | Local Windows workspace `outputs/hzo_position2_boundary_pilot/` | [Methods and reproducibility](BOUNDARY_PILOT.md), local `report_ru.md` |
+| HZO Position 2 marker refinement | Limited pilot completed | `python -m src.segmentation.marker_pilot` with legacy full-field and three single-channel runs | Local Windows workspace `outputs/hzo_position2_marker_refinement/` | [Settings and run instructions](MARKER_PILOT.md), local `report_ru.md` |
 
 ## Pending challenge work
 
 | Activity | Status | Prerequisite |
 | --- | --- | --- |
-| Independent SDM amplitude/phase segmentation | Not started | Aux4/Aux5 labels are confirmed by the supplied channel legend; segmentation is pending, with acquisition settings/calibration still needed for interpretation |
+| SDM pilot interpretation and expansion | Pending | Review the HZO Position 2 outputs and confirm acquisition settings, correspondence and calibration |
 | AFM error/deflection analysis | Not started | Identify the corresponding source data |
-| Multichannel segmentation/fusion | Not started | Confirm correspondence/metadata and evaluate registration |
+| Registered multichannel segmentation | Pending | Confirm metadata and evaluate registration against independent landmarks |
 | Systematic channel-effectiveness comparison | Pending | Current diagnostics are exploratory only; a controlled comparison requires an external boundary reference |
 | Grain-size comparison | Partial | Candidate pixel areas exist; physical grain sizes require validated labels and calibration |
 | Processing-condition comparison | Blocked | Position meanings and processing-condition metadata are unconfirmed |
@@ -41,6 +46,10 @@ included in this branch.
 | `tables/region_areas_pixels.csv` | Candidate region areas in pixels² |
 | `tables/selected_method_agreement.csv` | Candidate-method agreement, explicitly not accuracy |
 | `tables/topography_robustness_audit.csv` | Raw-topography sensitivity diagnostics |
+
+The independent SDM runs each contain eight label maps, eight boundary maps
+and three designated-method overlays. Their `tables/intensity_robustness_audit.csv`
+records sensitivity to stored channel intensities.
 
 Generated images and data-derived outputs require separate publication approval;
 see [Publication safety audit](PUBLICATION_SAFETY_AUDIT.md).
