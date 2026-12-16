@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.py[cod]
+*.tmp
+*.temp
+*.swp
+.DS_Store
+
+# Keep original microscopy data and generated experiment outputs out of new commits.
+/2026_SKKU_Hackathon/
+/projects/1.17_HZO_Grain_Segmentation/results/
