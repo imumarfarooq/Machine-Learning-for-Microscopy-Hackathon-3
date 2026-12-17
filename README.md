@@ -1,10 +1,10 @@
 # Grain Segmentation in HfO₂-Based Thin Films Using Scanning Dielectric Microscopy
 
-**Team Kim · Project 1.17 · [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/)**
-Team members: Umar Farooq, Artem, Adewunmi Olaniyi
+**Team Kim · Project 1.17 · [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/)**<br>
+Team members: Umar Farooq, Artem, Adewunmi Olaniyi<br>
 Challenge provided by Prof. Yunseok Kim (Yunseok Kim Group, Sungkyunkwan University)
 
-[**Project code and documentation →**](projects/1.17_HZO_Grain_Segmentation/) · [Installation](#installation-and-reproduction) · [Key findings](#key-findings) · [License](#license)
+[**Project code and documentation →**](projects/1.17_HZO_Grain_Segmentation/) · [Representative result](#representative-segmentation-result) · [Key findings](#key-findings) · [Installation](#installation-and-reproduction) · [License](#license)
 
 We compare label-free and weakly supervised methods for segmenting **candidate grain regions** in HZO, HfO₂ and ZrO₂ thin films. The images are AFM topography, the AFM error signal, and scanning dielectric microscopy (SDM) amplitude and phase. A reproducible, leakage-controlled protocol measures what unlabelled scanning-probe data can and cannot support. No ground-truth grain maps exist for these films, so real-data results are reported as **consistency** and accuracy is measured only on a synthetic benchmark.
 
@@ -78,6 +78,18 @@ Reconstructed images are labelled "Reconstructed, not measured data."
 - **Real data:** 3-fold position cross-fitting with a leakage guard. Two consistency measures are reported: Forward/Backward repeatability, and SDM-vs-PFM cross-acquisition agreement (boundary IoU minus chance).
 - **Uncertainty:** a 5000-sample position bootstrap that also redraws the registration shift.
 
+## Representative Segmentation Result
+
+![Project 1.17 Representative Segmentation Result](assets/results/project_1_17_result.png)
+
+*Synthetic benchmark, held-out block (120 images with known boundaries).* The figure compares segmentation accuracy across methods:
+- **Left:** boundary F-score at 1 px tolerance.
+- **Right:** adjusted Rand index.
+- **Methods:** the frozen classical watershed baseline S0 (grey), its variants v1–v3, and the label-free or weakly supervised segmenters S1–S4, S6 and S7 (S5, SAM 2.1, was scored on a 10-image subset only).
+- **Dashed line:** a shifted-truth reference, a lattice of the correct cell size with no image information.
+
+The synthetic-trained U-Net (S7) scores highest, but it is evaluated in-distribution. Pixel k-means (S1) and the k-means/reconstruction hybrid (S6) are the strongest training-free methods. These are **synthetic-benchmark accuracies**, not real-world accuracy. On the real films, outputs are candidate grain regions, not expert-validated boundaries, and are assessed by consistency metrics only (see below).
+
 ## Key findings
 
 **Synthetic benchmark: accuracy against known boundaries** (120 held-out images).
@@ -122,6 +134,7 @@ Reconstructed images are labelled "Reconstructed, not measured data."
 ```
 .
 ├── README.md                         this page
+├── assets/results/                   published result figure (synthetic benchmark)
 ├── projects/
 │   └── 1.17_HZO_Grain_Segmentation/  Team Kim project (MIT License)
 │       ├── README.md                 detailed documentation

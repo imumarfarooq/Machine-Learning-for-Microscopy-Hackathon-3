@@ -12,7 +12,7 @@ def conv(t):
             fixed.append("")
         fixed.append(ln)
     return markdown.markdown("\n".join(fixed), extensions=["tables", "md_in_html"])
-css = f"""@page {{ size: A4; margin: 10mm 11mm 10mm 11mm; @bottom-center {{ content: "Project 1.17 summary · page " counter(page) " of 2"; font-size: 6.5pt; color: #666; }} }}
+css = f"""@page {{ size: A4; margin: 10mm 11mm 10mm 11mm; @bottom-center {{ content: "Team Kim · Project 1.17 · 17 December 2026 · page " counter(page) " of 2"; font-size: 6.5pt; color: #666; }} }}
 body {{ font-family: "DejaVu Sans", Arial, sans-serif; font-size: {fs}pt; line-height: 1.28; color: #1a1a1a; margin: 0; }}
 h1 {{ font-size: 13.2pt; margin: 0 0 3pt 0; line-height: 1.15; color: #12355b; }}
 .head p {{ text-align: left; margin: 1pt 0 3pt 0; font-size: {fs - 0.4}pt; }}
