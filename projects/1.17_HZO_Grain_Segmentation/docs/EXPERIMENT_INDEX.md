@@ -1,5 +1,10 @@
 # Experiment index
 
+[Extended analysis and reproduction instructions](../extended/README.md) cover the
+27-image transfer, paired spacing control, external benchmarks and exploratory
+adaptive pilot. The original joint and weak-boundary checks remain limited to
+HZO Position 2. Candidate regions have no independent grain validation.
+
 This index links completed records without relabeling candidate morphology as
 physical grain segmentation.
 
@@ -26,7 +31,7 @@ included in this branch.
 
 | Activity | Status | Prerequisite |
 | --- | --- | --- |
-| SDM pilot interpretation and expansion | Pending | Review the HZO Position 2 outputs and confirm acquisition settings, correspondence and calibration |
+| SDM registration and interpretation | Pending | Confirm acquisition settings, field correspondence and calibration across nine groups |
 | AFM error/deflection analysis | Not started | Identify the corresponding source data |
 | Registered multichannel segmentation | Pending | Confirm metadata and evaluate registration against independent landmarks |
 | Systematic channel-effectiveness comparison | Pending | Current diagnostics are exploratory only; a controlled comparison requires an external boundary reference |

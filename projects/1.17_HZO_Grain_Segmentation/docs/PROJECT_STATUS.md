@@ -1,6 +1,11 @@
 # Project status — Project 1.17
 
-## Current state
+[Extended analysis and reproduction instructions](../extended/README.md) cover the
+27-image transfer, paired spacing control, external benchmarks and exploratory
+adaptive pilot. The original joint and weak-boundary checks remain limited to
+HZO Position 2. Candidate regions have no independent grain validation.
+
+## Original review package and subsequent transfer
 
 **Publication scope:** The review package includes code, tests, configs,
 documentation, reports, and output-cleared notebook copies. It excludes all
@@ -20,11 +25,11 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
 | Independent SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs for HZO Position 2 with the unchanged eight-setting grid |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
 | Joint SDM segmentation | **EXPLORATORY RUN COMPLETED** | Three variants on the stored HZO Position 2 grids. Registered integration remains pending. |
-| Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. Nine-field expansion awaits pilot review and approval. |
-| Full-field marker refinement | **LIMITED PILOT COMPLETED** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). Refinement reduced candidate counts. Physical accuracy remains unverified. |
+| Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. The subsequent nine-field transfer used the single-scale control and refined markers. |
+| Full-field marker refinement | **LIMITED PILOT AND REFINED TRANSFER COMPLETED** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). Refinement reduced candidate counts. Physical accuracy remains unverified. |
 | HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | Extracted archive copy is in ignored `../results/HZO_Experimental_Results/`; original acquisition TIFFs are absent. See [closeout report](../reports/hzo_experimental_results_closeout.md). |
 | Channel-effectiveness comparison | **PENDING** | Exploratory channel similarity exists; controlled boundary-effectiveness testing is pending |
-| Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
+| Candidate region-size analysis | **PARTIAL** | Pixel areas and equivalent diameters are available for three channels on nine fields. Physical calibration remains unverified. |
 | Material comparison | **PENDING** | Existing material-wise values are candidate diagnostics, not validated grain-size comparisons |
 | Processing-condition comparison | **BLOCKED** | Position 1–3 meanings and processing metadata are unconfirmed |
 | Deep learning | **NOT STARTED** | Requires suitable annotations and independent validation |
@@ -185,7 +190,7 @@ project evaluation metrics.
    an independent boundary reference.
 5. Evaluate multimodal segmentation/fusion only after field-of-view
    correspondence and registration have been independently assessed.
-6. Calculate candidate-area and equivalent-diameter distributions; report
+6. Review candidate-area and equivalent-diameter distributions; report
    physical grain sizes only after calibration and physical validation.
 7. Compare HZO, HfO₂, and ZrO₂, then processing conditions, only with validated
    measurements, confirmed position/sample metadata, and suitable replication.
