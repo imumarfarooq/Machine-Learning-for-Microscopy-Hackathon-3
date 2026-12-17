@@ -1,5 +1,10 @@
 # Project 1.17 — HfO₂-Based Thin-Film Candidate Morphology Segmentation
 
+[Extended analysis and reproduction instructions](extended/README.md) cover the
+27-image transfer, paired spacing control, external benchmarks and exploratory
+adaptive pilot. The original joint and weak-boundary checks remain limited to
+HZO Position 2. Candidate regions have no independent grain validation.
+
 **Machine Learning for Microscopy Hackathon 3 · Project 1.17**
 
 This active research project develops a reproducible, deliberately cautious
@@ -103,9 +108,9 @@ from publication copies.
 | SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs on HZO Position 2. See [project status](docs/PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2). |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
 | Joint SDM pilot | **EXPLORATORY RUN COMPLETED** | Three methods on HZO Position 2. Registered integration requires independent spatial correspondence. |
-| Full-field boundary and marker pilots | **COMPLETED ON ONE FIELD** | Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2. See the [boundary pilot](docs/BOUNDARY_PILOT.md) and [marker refinement](docs/MARKER_PILOT.md). |
+| Full-field boundary and marker pilots | **PILOT AND TRANSFER COMPLETE** | Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2. See the [boundary pilot](docs/BOUNDARY_PILOT.md) and [marker refinement](docs/MARKER_PILOT.md). |
 | Channel-effectiveness comparison | **PENDING** | Exploratory cross-channel diagnostics exist; controlled boundary-effectiveness comparison has not been performed |
-| Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
+| Candidate region-size analysis | **PARTIAL** | Pixel areas and equivalent diameters are available for three channels on nine fields. Physical calibration remains unverified. |
 | Material comparison | **PENDING** | Candidate diagnostics span three materials; validated grain-size comparisons are not available |
 | Processing-condition comparison | **BLOCKED** | Positions 1–3 have no confirmed processing-condition meanings |
 | Deep learning | **NOT STARTED** | Requires suitable annotations and independent validation |
