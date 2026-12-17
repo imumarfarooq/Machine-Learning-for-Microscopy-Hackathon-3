@@ -1,401 +1,272 @@
-# Project 1.17 — HfO₂-Based Thin-Film Candidate Morphology Segmentation
+# Grain Segmentation in HfO₂-Based Thin Films Using Scanning Dielectric Microscopy
 
-[Extended analysis and reproduction instructions](extended/README.md) cover the
-27-image transfer, paired spacing control, external benchmarks and exploratory
-adaptive pilot. The original joint and weak-boundary checks remain limited to
-HZO Position 2. Candidate regions have no independent grain validation.
+**Project 1.17 · Team Kim · Machine Learning for Microscopy Hackathon 3** · License: [MIT](LICENSE)
+Challenge provided by Prof. Yunseok Kim (Sungkyunkwan University).
 
-**Machine Learning for Microscopy Hackathon 3 · Project 1.17**
+This repository contains the code for a label-free and weakly supervised pipeline. It segments **candidate grain regions** in HZO, HfO₂ and ZrO₂ thin films from scanning-probe images: AFM topography, the AFM error signal, and scanning dielectric microscopy (SDM) amplitude and phase. The repository also contains the protocol used to evaluate the pipeline.
 
-This active research project develops a reproducible, deliberately cautious
-image-analysis workflow for scanning dielectric microscopy (SDM)-associated
-TIFF data from HZO, HfO₂, and ZrO₂ thin films. The project is maintained for
-the Yunseok Kim Group / Sungkyunkwan University hackathon context described in
-the [repository README](../../README.md). No additional credentials,
-affiliations, or experimental details are inferred here.
+> **Scope of the evidence.** No ground-truth grain maps exist for the real films. On real data the pipeline therefore measures **consistency**, not accuracy: how reproducible the candidate regions are across scan directions and across two independent acquisitions. Accuracy is measured only on a synthetic benchmark with known boundaries. Segmented regions are candidate grain regions, not physically verified grains.
 
-> **Scientific boundary:** a detected region or boundary is a *candidate
-> morphological feature* in an image. It is not, by itself, a verified
-> physical grain, grain boundary, ferroelectric domain, or interphase boundary.
+---
 
-## At a glance
+## 1. Problem and objective
 
-| Item | Current scope |
+Grain size and grain-boundary density are physically relevant descriptors of HfO₂-based ferroelectric films. In Hf₁₋ₓZrₓO₂ (HZO), surface energy, and therefore grain size, is one of the factors proposed to stabilise the ferroelectric orthorhombic phase. Measuring grains from scanning-probe images is hard for three reasons:
+
+- grains of a few tens of nanometres give only about 0.5 nm of height contrast, close to the scan noise;
+- there are no annotated reference masks;
+- only a small number of fields is available.
+
+The challenge asks us to:
+
+1. segment grains from AFM topography, the error signal and SDM amplitude/phase;
+2. identify which imaging channels are effective;
+3. compare candidate grain sizes across compositions.
+
+The objective of this code base is to answer these questions with quantitative, leakage-controlled evidence. The evidence separates measured consistency from accuracy.
+
+## 2. Technical approach
+
+```
+ SmartScan TIFFs ──► physical values ──► scan diagnostics ──► reconstruction track ──► segmentation track ──► evaluation
+ (SDM + PFM,         (float32 × gain,    (Forward/Backward    R0–R5                   S0–S7, v1–v3         synthetic truth +
+  Forward/Backward)   flipped, nm)        lag, noise,                                                       3-fold position
+                                          registration)                                                     cross-fitting + bootstrap
+```
+
+- **Physical values.** Images are read from the float32 grid in TIFF tag 50434, multiplied by the header gain and flipped vertically. Topography is converted from µm to nm. The 8-bit previews are not used because they saturate.
+- **Reconstruction track (R0–R5).** The Forward and Backward (trace/retrace) scans are combined:
+  - R0: the measured scan;
+  - R1: row-median correction;
+  - R2: sub-pixel registered, lag-corrected Forward/Backward average;
+  - R3: a structured blind-spot U-Net;
+  - R4: a SPIDER-inspired Noise2Noise U-Net trained on lag-corrected trace/retrace pairs;
+  - R5: R4 with a reliability gate.
+
+  Reconstructed images are always labelled "Reconstructed, not measured data."
+- **Segmentation track (S0–S7).** Topography (optionally with extra channels) is segmented into candidate grain regions:
+  - S0: the frozen classical watershed baseline v0;
+  - S1/S2: k-means and Gaussian-mixture clustering of pixel features;
+  - S3/S4: DINOv2 ViT-S/14 self-supervised features;
+  - S5: SAM 2.1 prompted with v0 markers;
+  - S6: a hybrid of k-means on R2;
+  - S7: a small U-Net trained only on generated synthetic masks.
+
+  Versions v1–v3 add test-time augmentation, fusion of scan directions, and a size prior to v0.
+- **Evaluation.**
+  - *Synthetic benchmark:* 360 Voronoi images whose noise, lag and blur levels match measured scan statistics. Parameters are selected on development seeds only and frozen (`configs/label_free/phase5_frozen.json`) before a single held-out evaluation.
+  - *Real data:* 3-fold position cross-fitting; fold *k* holds out Position *k* of every material, and a programmatic leakage guard checks it. Two consistency measures are computed: Forward/Backward repeatability, and SDM-vs-PFM cross-acquisition agreement (boundary IoU minus chance).
+  - *Uncertainty:* a 5000-sample position bootstrap that also redraws the registration shift.
+
+## 3. Repository structure
+
+```
+projects/1.17_HZO_Grain_Segmentation/
+├── README.md
+├── LICENSE                     MIT License (original project code and documentation)
+├── requirements.txt              core dependencies (classical pipeline, tests)
+├── requirements-grainfuse.txt    pinned environment for the label-free / deep-learning pipeline
+├── configs/
+│   ├── config.yaml                       exploration and preprocessing settings
+│   ├── phase3b_baseline_config.yaml      classical segmentation grid (defines v0 = watershed_s1_d9_min16)
+│   └── label_free/
+│       ├── evaluation_splits.yaml        seed blocks, cross-fitting folds, registration policy
+│       ├── synthetic_benchmark.yaml      synthetic generator and degradation model
+│       ├── reconstruction_track.yaml     R0–R5 protocol
+│       ├── segmentation_track.yaml       S0–S7 / v1–v5 protocol and acceptance rule
+│       ├── phase5_frozen.json            parameters frozen on synthetic development data
+│       ├── v0_freeze.json                SHA-256 freeze record of the v0 baseline code
+│       └── CONFIG_SHA256SUMS.txt         hashes of the configuration and requirement files
+├── src/
+│   ├── smartscan_io.py           SmartScan TIFF reader (physical values, units, gain)
+│   ├── data_loader.py, preprocessing.py, channel_analysis.py, visualization.py
+│   ├── segmentation/             classical methods, marker refinement, boundary analysis, runners
+│   ├── label_free/               reconstruction, segmenters, metrics, networks, DINOv2 / SAM wrappers
+│   ├── synthetic/benchmark.py    synthetic Voronoi benchmark generator
+│   └── evaluation/crossfit.py    position cross-fitting folds and leakage guard
+├── scripts/                      command-line entry points (see Section 6)
+├── tests/                        automated test suite (pytest)
+├── extended/                     supplementary analyses (channel transfer, external benchmarks, adaptive pilot)
+└── docs/figures/                 phase_h_analysis.py, phase_h_data_import.py: frozen v0 analysis and data-import code
+```
+
+The two scripts in `docs/figures/` are part of the frozen v0 baseline. They stay at their recorded paths because their SHA-256 hashes are stored in `configs/label_free/v0_freeze.json`.
+
+### Main modules
+
+| Module | Purpose |
 | --- | --- |
-| Materials | HZO, HfO₂, ZrO₂ |
-| Acquisitions | 3 positions/material; 9 material-position groups |
-| Channels/group | Z Height, Aux4 (SDM amplitude), Aux5 (SDM phase), KPFM Potential |
-| Source images | 36 single-page `uint8` TIFFs, each 256 × 256 pixels |
-| Phase 3B.1 input | Nine original flattened Z Height TIFFs |
-| Local SDM follow-up | Separate Aux4 and Aux5 runs for HZO Position 2 using the Phase 3B.1 grid |
-| Joint SDM pilot | Three candidate methods on the stored Aux4/Aux5 grid for HZO Position 2, with registration and preprocessing sensitivity checks |
-| Current result | Reproducible candidate-morphology diagnostics, not validated segmentation |
+| `src/smartscan_io.py` | Reads SmartScan TIFFs: float32 grid × header gain, vertical flip, unit metadata |
+| `src/segmentation/physical_runner.py` | Runs the classical grid on physical-value images for every material, position, channel and direction |
+| `src/segmentation/watershed_methods.py`, `threshold_methods.py` | Marker-controlled watershed, Otsu and adaptive thresholding |
+| `src/segmentation/marker_refinement.py`, `boundary_core.py` | Marker refinement, weak-boundary merging, boundary maps and stability |
+| `src/label_free/realdata.py` | Read-only loader for the organizer dataset (material, position, modality, channel, direction) |
+| `src/label_free/recon_basic.py` | R1/R2 reconstructions, lag estimation, reliability score, noise estimate |
+| `src/label_free/nets.py` | Small U-Net, Noise2Noise / structured blind-spot training, S7 boundary network |
+| `src/label_free/segmenters.py`, `experiments.py` | S0–S7 and v1–v3 segmenters behind a single `run_method` interface |
+| `src/label_free/features.py`, `dino.py`, `sam.py` | DINOv2 feature model (PCA + k-means) and prompted SAM 2.1 |
+| `src/label_free/metrics.py` | Boundary F-score, boundary IoU minus chance, ARI, size distances, reconstruction metrics |
+| `src/synthetic/benchmark.py` | Deterministic synthetic generator (Voronoi cells, grooves, correlated noise, lag, blur) |
+| `src/evaluation/crossfit.py` | 3-fold position folds and `assert_no_leakage` |
 
-## Research objective
+## 4. Requirements and installation
 
-The objective is to build a transparent workflow for finding and comparing
-candidate morphological structures in SDM microscopy images while retaining a
-clear separation between four different claims:
+Tested on Linux with Python 3.12, CPU only (no GPU required).
 
-1. **Morphological feature detection** finds intensity/topographic patterns.
-2. **Candidate segmentation** partitions image pixels by an algorithm and its
-   recorded parameters.
-3. **Physical grain identification** would require evidence that an image
-   region corresponds to a crystallographic grain.
-4. **Independent structural validation** requires expert annotations or an
-   appropriate reference measurement (for example, a correlated structural
-   modality) before physical boundary or accuracy claims can be made.
-
-This distinction is particularly important for HfO₂-based films: domain and
-interphase boundaries can occur within a grain. The literature review and
-methodology therefore use Z Height as a morphology-proxy baseline only.
-
-## Original challenge objectives
-
-The challenge asks the team to identify grains using AFM topography, AFM
-error/deflection, SDM amplitude, and SDM phase; develop and compare
-segmentation methods; assess channel effectiveness for boundary identification;
-and compare grain-size distributions across HZO, HfO₂, ZrO₂, and processing
-conditions where metadata permit.
-
-The nine-image Phase 3B.1 experiment covers Z Height. The local follow-up
-applies the same grid independently to Aux4 and Aux5 for HZO Position 2.
-Controlled channel-effectiveness testing requires an independent boundary
-reference. AFM error/deflection data, physical pixel calibration, and
-confirmed processing-condition meanings for Positions 1–3 remain open.
-
-## Dataset
-
-The supplied dataset has nine material-position combinations (three positions
-for each of HZO, HfO₂, and ZrO₂), with four TIFF channels per position.
-
-| Channel | Description |
-| --- | --- |
-| Z Height | Flattened topography |
-| Aux4 | SDM amplitude, as identified in the repository-level `[ Channel Information ].txt` legend |
-| Aux5 | SDM phase, as identified in the repository-level `[ Channel Information ].txt` legend |
-| KPFM Potential | Additional exploratory surface-potential channel; not an explicit core challenge channel |
-
-All observed inputs are 256 × 256, single-page, unsigned 8-bit TIFFs. The
-existing inventory reported no unreadable inputs, missing channels, duplicate
-channels, or dimension mismatches. It did identify an unresolved correspondence
-question: HZO Position 1 KPFM has suffix `044`, while the other three channel
-files have suffix `043`; the KPFM file also has a later TIFF timestamp.
-
-The supplied channel legend confirms the Aux4/Aux5 labels, but physical pixel
-calibration, scan dimensions, acquisition settings, units, orientation, exact
-scan pairing, and registration have not been confirmed. Encoded intensity is
-therefore not treated as calibrated physical height, electrical response, or
-potential. The physical or processing meaning of Positions 1–3 is also
-unconfirmed. AFM error/deflection data, an explicit challenge input, has not
-been identified in the supplied files.
-
-A local metadata scan found email-like values in custom TIFF tags in all 36
-original images. The values are intentionally not reproduced here; the data
-provider must confirm whether these fields may be shared or should be removed
-from publication copies.
-
-## Research progress
-
-| Phase | Status | Main deliverable |
-| --- | --- | --- |
-| Phase 1 — Dataset exploration | **COMPLETED** | Inventory, quality checks, channel identification, display-only visualizations |
-| Phase 2 — Preprocessing and channel analysis | **COMPLETED** | Recorded preprocessing examples, quality tables, channel correspondence diagnostics |
-| Phase 3A — Literature research | **COMPLETED** | Valency-traceable literature review and methodology recommendations |
-| Phase 3B.1 — Segmentation baselines | **COMPLETED** | Nine-image Z Height-only candidate-segmentation diagnostic experiment |
-| Phase 3B.1 scientific validation | **INCOMPLETE** | Candidate regions are not verified physical grains; no expert masks or independent structural reference |
-| Phase 3B.2 | **DEFERRED** | Revisit after reviewing baseline failure cases and obtaining defensible validation evidence |
-| SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs on HZO Position 2. See [project status](docs/PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2). |
-| AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
-| Joint SDM pilot | **EXPLORATORY RUN COMPLETED** | Three methods on HZO Position 2. Registered integration requires independent spatial correspondence. |
-| Full-field boundary and marker pilots | **PILOT COMPLETED; NINE-FIELD TRANSFER REPORTED BY PR AUTHOR, NOT VERIFIED LOCALLY** | The nine-field refined transfer outputs are not in the repository and were not verified locally. The joint and weak-boundary checks remain limited to HZO Position 2. Archived diagnostics on HZO Position 2; candidate counts and stability are not physical validation. Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2 and the nine-field transfer. See the [boundary pilot](docs/BOUNDARY_PILOT.md), [marker refinement](docs/MARKER_PILOT.md) and [extended analysis](extended/README.md). |
-| HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | 251-file extracted package, separately copied to ignored `results/HZO_Experimental_Results/`; original acquisition TIFFs are not included. |
-| Channel-effectiveness comparison | **PENDING** | Exploratory cross-channel diagnostics exist; controlled boundary-effectiveness comparison has not been performed |
-| Candidate region-size analysis | **PARTIAL** | Pixel areas and equivalent diameters are available for three channels on nine fields. Physical calibration remains unverified. |
-| Material comparison | **PENDING** | Candidate diagnostics span three materials; validated grain-size comparisons are not available |
-| Processing-condition comparison | **BLOCKED** | Positions 1–3 have no confirmed processing-condition meanings |
-| Deep learning | **NOT STARTED** | Requires suitable annotations and independent validation |
-| Independent structural validation | **REQUIRES EXTERNAL DATA** | Expert/reference boundary validation |
-
-Detailed status, decisions, and open questions are in
-[docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
-
-### Phase 1 — dataset exploration (completed)
-
-The exploration workflow recursively inventories raw TIFFs, records metadata
-and raw statistics, checks expected-channel completeness and basic image
-quality, and produces rendering-only visualizations. See
-[reports/results_summary.md](reports/results_summary.md) and
-[reports/methodology.md](reports/methodology.md).
-
-### Phase 2 — preprocessing and channel analysis (completed)
-
-Phase 2 retained the raw TIFFs and generated explicitly recorded exploratory
-normalization/denoising outputs for HZO Position 2. It also computed pairwise
-raw-intensity, edge, SSIM, and phase-correlation diagnostics across channels;
-these do not establish registration or physical complementarity. See
-[preprocessing report](reports/phase2_preprocessing_report.md) and
-[channel-analysis report](reports/phase2_channel_analysis.md).
-
-### Phase 3A — literature research (completed)
-
-The literature review was performed through the Valency MCP workflow, without
-ordinary web-search substitution. It contains 19 deduplicated inspected records
-and distinguishes **Kim-coauthored records returned by Valency** from external,
-problem-centred literature; it is not presented as an identity-resolved,
-complete Professor Kim bibliography. See the [literature review](reports/literature_review.md),
-[Professor Yunseok Kim review](reports/professor_yunseok_kim_research_review.md),
-[Valency research log](reports/valency_research_log.md), and
-[methodology recommendations](reports/phase3_methodology_recommendations.md).
-
-### Phase 3B.1 — nine-image baseline experiment (completed)
-
-Phase 3B.1 ran global Otsu thresholding, adaptive local thresholding, and
-marker-controlled gradient watershed on the nine **original flattened Z Height
-TIFFs**. It additionally records a lightweight raw-topography robustness audit,
-predeclared parameter grids, provenance, region/boundary statistics,
-sensitivity, candidate-method agreement, and visual failure cases.
-
-| Phase 3B.1 diagnostic result | Observed value |
-| --- | --- |
-| Configured candidate-label outputs | 72 |
-| Candidate boundary maps | 72 |
-| Candidate-boundary overlays | 27 |
-| Per-image comparison panels | 9 |
-| Material comparison panels | 3 |
-| Selected Otsu candidates/image | 47–68 |
-| Selected adaptive candidates/image | 100–127 |
-| Selected watershed candidates/image | 99–123 |
-| Selected cross-method mask IoU | 0.648–0.931 |
-| Automated tests | 21 passed at Phase 3B.1 closeout; 49 passed on the merged branch locally |
-
-The adaptive method can fragment locally varying intensity structure. Watershed
-is sensitive to smoothing and marker separation, and its selected outputs
-include border-touching candidate regions. The IoU values express agreement
-between candidate methods; they are **not** segmentation accuracy. Full details
-are in the [Phase 3B.1 report](reports/phase3b_baseline_report.md) and its
-machine-readable experiment summary under the excluded local
-`results/phase3b_baselines/manifests/` directory.
-
-## Results inventory and excluded files
-
-The local result panels are in `results/phase3b_baselines/figures/`, including
-the nine-image comparison collection, `material_HZO.png`, `material_HfO2.png`,
-`material_ZrO2.png`, `region_count_comparison.png`,
-`region_area_distributions.png`, `parameter_sensitivity.png`, and
-`failure_case_panels.png`.
-
-These output files are local-only and are not included in this branch. The
-36 original TIFFs and every file under `results/` are excluded from the new
-publication commit; the existing repository history still contains the
-original TIFFs as described above.
-
-The path-level review inventory is in
-[docs/PUBLICATION_INVENTORY.csv](docs/PUBLICATION_INVENTORY.csv). It records
-the original TIFFs, every generated result file, saved notebook outputs, and
-data-derived reports, including files excluded from this commit. The inventory
-does not contain TIFF metadata email values and is not a permission grant.
-
-The extracted `HZO_Experimental_Results/` source tree is preserved locally.
-Its 250 checksum-listed files match `CONTENTS_SHA256.csv`; a complete copy is
-at `results/HZO_Experimental_Results/`. The workspace did not contain a
-separate ZIP binary, so the extracted contents were verified, not the ZIP
-container. Both copies are local-only. The package contains derived candidate
-maps, tables, figures, manifests, and reports, not the original acquisition
-TIFFs. See the [consolidated closeout](reports/hzo_experimental_results_closeout.md).
-
-## Publication scope for this branch
-
-The Project 1.17 package added by this branch excludes all files under
-`results/` and does not add copies of the 36 original TIFFs. Those files remain
-local; the original TIFFs are already tracked in the repository's existing
-public history, which this branch inherits and does not rewrite. The result
-counts and report descriptions below document completed work, but the
-visualizations, masks, boundary maps, tables, and manifests themselves are
-not part of this package.
-
-The three notebooks under `notebooks/publication/` preserve their code cells
-but have saved outputs and execution counts cleared. The original output-bearing
-notebooks remain unchanged locally and are not staged. Running the publication
-copies requires the TIFF dataset at the repository-relative location expected
-by the configuration; obtain authorized dataset access from the
-[hackathon organizers](https://kaliningroup.github.io/mic_hackathon_3/) or the
-[Yunseok Kim Group](https://spm.skku.edu). These are request/contact routes,
-not direct dataset-download links. No public download URL or redistribution
-license was identified.
-
-## Repository layout
-
-```text
-repository root/
-├── 2026_SKKU_Hackathon/Hackathon/ # 36 original supplied TIFFs; permission unresolved
-└── projects/1.17_HZO_Grain_Segmentation/
-    ├── configs/       # Exploration and Phase 3B.1 parameter configurations
-    ├── data/          # Reserved for project-local data/annotations; currently no source-data release
-    ├── docs/          # Status, methodology, experiment index, contribution and safety guidance
-    ├── notebooks/
-    │   ├── publication/ # Output-cleared copies included in this branch
-    │   └── *.ipynb       # Original output-bearing notebooks; local only
-    ├── reports/       # Completed phase reports and literature traceability
-    ├── results/       # Local-only outputs; excluded from this branch
-    ├── src/           # Data, preprocessing, channel-analysis and segmentation implementation
-    ├── tests/         # Automated regression and baseline-method tests
-    └── requirements.txt
-```
-
-The ignored local `results/` tree separates preprocessing products, figures,
-quality/channel analyses, candidate masks and boundaries, overlays,
-comparison panels, experiment tables, and provenance manifests. It is not
-included in this branch. The existing `.gitignore` rule already keeps the
-local experimental-results copy out of Git.
-
-The [experiment index](docs/EXPERIMENT_INDEX.md) maps reports, configurations,
-and generated outputs. The [research methodology](docs/RESEARCH_METHODOLOGY.md)
-collects the scientific decisions and limitations.
-
-## Installation and reproducibility
-
-From the repository root, create an environment and install the project
-requirements:
-
-```bash
-python -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -r projects/1.17_HZO_Grain_Segmentation/requirements.txt
-```
-
-Obtain authorized access to the supplied TIFF dataset from the hackathon
-organizers or data provider, then place it at the repository-relative location
-expected by the existing configuration. The repository does not provide a
-direct download link; do not redistribute the dataset without authorization.
-
-Run all automated tests:
-
-```bash
-.venv/bin/python -m pytest projects/1.17_HZO_Grain_Segmentation/tests -q
-```
-
-Run the output-cleared publication notebooks from the repository root (they
-write only under this project's ignored `results/` tree):
-
-```bash
-.venv/bin/jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=120 \
-  --output 01_dataset_exploration.ipynb \
-  projects/1.17_HZO_Grain_Segmentation/notebooks/publication/01_dataset_exploration.ipynb
-
-.venv/bin/jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=120 \
-  --output 02_image_preprocessing.ipynb \
-  projects/1.17_HZO_Grain_Segmentation/notebooks/publication/02_image_preprocessing.ipynb
-
-.venv/bin/jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=120 \
-  --output 03_channel_analysis.ipynb \
-  projects/1.17_HZO_Grain_Segmentation/notebooks/publication/03_channel_analysis.ipynb
-```
-
-Run the completed Phase 3B.1 diagnostic experiment from the project directory:
+**Classical pipeline and tests:**
 
 ```bash
 cd projects/1.17_HZO_Grain_Segmentation
-../../.venv/bin/python -m src.segmentation.experiment_runner \
-  --config configs/phase3b_baseline_config.yaml
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-The configuration grid is in
-[configs/phase3b_baseline_config.yaml](configs/phase3b_baseline_config.yaml).
-It writes labels, boundaries, overlays, figures, tables, and provenance to
-`results/phase3b_baselines/`. Experimental parameters are never inferred from
-filenames or tuned silently per image.
-
-The runner defaults to `Z Height`. To apply the same grid independently to
-SDM amplitude or phase for HZO Position 2, run from the project directory
-using the Python interpreter in your project environment.
+**Full label-free pipeline (pinned; includes CPU PyTorch, DINOv2 and SAM 2.1):**
 
 ```bash
-python -m src.segmentation.experiment_runner --material HZO --position "Position 2" --channel Aux4 --output-dir results/hzo_position2_aux4
-python -m src.segmentation.experiment_runner --material HZO --position "Position 2" --channel Aux5 --output-dir results/hzo_position2_aux5
+bash scripts/setup_grainfuse_env.sh
 ```
 
-Each explicit output directory must be new. The CSVs and manifests identify
-the source channel. For Aux4 and Aux5, `intensity_robustness_audit.csv` records
-the same sensitivity diagnostics on the stored channel intensity.
+The script:
+- creates `~/venvs/grainfuse` with CPU-only PyTorch 2.14.1 and `requirements-grainfuse.txt`;
+- clones the official DINOv2 and SAM 2 code at pinned commits into `~/models/grainfuse/src/`;
+- downloads the public ViT-S/14 and SAM 2.1 Hiera-Tiny weights into `~/models/grainfuse/weights/` and records their SHA-256.
 
-Run the joint SDM pilot from the project directory using the two independent
-output directories. Point the command at a new destination.
+Nothing is written inside the repository. Model weights and trained checkpoints are excluded from version control (`*.pt`, `*.pth`).
+
+## 5. Configuration and data
+
+**Dataset.** The organizer dataset is **not included** in this repository and must not be redistributed. Participants obtain it from the challenge organizers' hackathon repository (organizer commit `f4c949c`). The code expects the data at:
+
+```
+<repository root>/2026_SKKU_Hackathon/organizer_upload_f4c949c/
+    <HZO|HfO2|ZrO2>/Position <1|2|3>/<SDM|PFM>/*_<Channel>_<Forward|Backward>_*.tiff
+```
+
+A symbolic link at this location is sufficient. Raw files are opened read-only and are never modified.
+
+**Pretrained models** are expected under `~/models/grainfuse/`, as created by `scripts/setup_grainfuse_env.sh`.
+
+**Outputs** are written under `results/`, which is git-ignored. Runners refuse to overwrite an existing output folder, and evaluation blocks can be run only once.
+
+**Parameters.** All protocol settings are in `configs/label_free/*.yaml`. The parameters selected on synthetic development data are in `phase5_frozen.json`. No parameter is tuned on held-out synthetic data or on real data. The configuration files contain no credentials or personal information.
+
+## 6. Running the pipelines
+
+Run all commands from `projects/1.17_HZO_Grain_Segmentation/`. `PY` denotes the environment's interpreter, for example `PY=~/venvs/grainfuse/bin/python`.
+
+### 6.1 Synthetic benchmark (no restricted data needed)
 
 ```bash
-python -m src.segmentation.joint_experiment --aux4-results results/hzo_position2_aux4 --aux5-results results/hzo_position2_aux5 --output-dir results/hzo_position2_joint
+$PY scripts/generate_synthetic_benchmark.py results/phase4_synthetic     # 360 samples, deterministic seeds
+$PY scripts/verify_synthetic.py results/phase4_synthetic                 # regenerate and compare array hashes
+# segmentation on the development block (parameter search allowed here only)
+$PY scripts/run_synthetic_segmentation.py development S0,S1,S2 results/phase5/syn_seg/development/classical.csv
+$PY scripts/train_s7_unet.py 800                                         # S7: trained on synthetic seeds 5000-5999 only
+$PY scripts/freeze_phase5.py                                             # writes phase5_frozen.json (refuses to overwrite)
+# one-shot evaluation of a frozen configuration on the held-out block
+$PY scripts/run_synthetic_segmentation.py held_out S0,S1,S6,S7 results/phase5/syn_seg/eval/held_out.csv \
+    --frozen configs/label_free/phase5_frozen.json
 ```
 
-The pilot compares mask intersection and two edge-driven watersheds. It
-reports correspondence checks and sensitivity to preprocessing and Aux5
-translations. The masks use the original pixel grids. See [project status](docs/PROJECT_STATUS.md#joint-sdm-pilot-on-hzo-position-2).
+Available blocks are `development`, `held_out`, `robustness`, `scale_20nm`, `scale_48nm`, `stress_row_streak_dev` and `stress_shared_noise_dev`. Methods are given as a comma-separated list (`S0`–`S7`, `v1`–`v3`). S3, S4 and S6 require cached DINOv2 features (`scripts/extract_dino_features.py synthetic`).
 
-The [full-field boundary pilot](docs/BOUNDARY_PILOT.md) uses the archived
-single-channel runs as controls. The [marker refinement pilot](docs/MARKER_PILOT.md)
-follows it with a fixed spacing and depth diagnostic and a weak-boundary
-merge check. The next scientific milestone is to evaluate one matched
-reference field before selecting a setting or expanding the analysis.
+### 6.2 Reconstruction track
 
-## Scientific limitations
+```bash
+$PY scripts/run_reconstruction.py train-syn                 # R3/R4 on synthetic development pairs
+$PY scripts/run_reconstruction.py train-real --fold 1       # per-fold models on real training positions (requires the dataset)
+$PY scripts/run_reconstruction.py eval-syn held_out
+$PY scripts/run_reconstruction.py eval-real
+```
 
-- No expert-annotated ground-truth masks are confirmed.
-- Physical pixel calibration, scan size, and acquisition metadata are missing.
-- Candidate morphology boundaries are not confirmed grain boundaries.
-- Grain, domain, and interphase boundaries are distinct physical concepts.
-- The supplied channel legend identifies Aux4 as SDM amplitude and Aux5 as
-  SDM phase. Their acquisition settings, calibration, units, and detailed
-  channel correspondence remain unconfirmed.
-- The independent SDM runs cover HZO Position 2. The AFM error/deflection
-  signal remains unavailable for analysis.
-- Multichannel comparison or fusion requires confirmed field-of-view
-  correspondence and evaluated registration, not merely equal image shapes.
-- The meaning of Positions 1–3 and any processing-condition comparison are
-  unconfirmed.
-- Cross-method agreement is not segmentation accuracy.
-- No validated physical grain counts, grain dimensions, or material comparisons
-  can presently be claimed.
+`scripts/run_training_chain.sh` runs the training steps in sequence and is resumable.
 
-## Prioritized remaining roadmap
+### 6.3 Real-data segmentation and consistency analysis (requires the dataset)
 
-1. **Resolve data and metadata gaps:** identify the AFM error/deflection input;
-   obtain scan size, pixel calibration, units, acquisition settings, channel
-   pairing/orientation, and the meanings of Positions 1–3.
-2. **Obtain validation evidence:** determine whether expert boundary masks or
-   correlated structural measurements are available. Keep all existing
-   Phase 3B.1 outputs labelled as candidate morphology until then.
-3. **Review the SDM pilot:** use the HZO Position 2 overlays to prepare the
-   independent reference review and document candidate failure cases.
-4. **Compare channel effectiveness:** use a controlled, predeclared comparison
-   against an independent boundary reference. Pairwise image similarity is not
-   a boundary-effectiveness result.
-5. **Evaluate multichannel methods:** only after same-field correspondence and
-   registration are established; compare any fusion against single-channel
-   baselines using the independent reference.
-6. **Quantify candidate/grain sizes:** report pixel-area and equivalent-
-   diameter distributions only with explicit labels; claim physical grain
-   dimensions only after calibration and validation.
-7. **Compare materials and processing conditions:** first confirm sample
-   metadata, position meanings, and suitable independent replication.
-8. **Complete scientific validation and reporting:** distinguish algorithm
-   agreement from accuracy and candidate morphology from verified physical
-   grains. Deep learning remains deferred unless annotations and independent
-   validation justify it.
+```bash
+$PY scripts/extract_dino_features.py real
+$PY scripts/run_real_segmentation.py S0,S1,S6,S7                        # 3-fold position cross-fitting
+$PY scripts/run_real_segmentation.py S1 --variant S1_amp --channels amp # channel-effectiveness test
+$PY scripts/analyze_real_segmentation.py S0,S1,S6,S7 --base S0          # repeatability, cross-acquisition, bootstrap
+$PY scripts/final_analysis.py                                           # consolidated tables and figures (local output)
+```
 
-## Collaboration
+### 6.4 Classical baseline (v0) and its freeze check
 
-Work on the `development` branch. Preserve original TIFFs and completed outputs;
-do not overwrite them without team discussion. Record new experiment parameters,
-input provenance, outputs, and literature retrievals. State all scientific
-assumptions and keep any result reproducible. See
-[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) and the
-[publication-safety audit](docs/PUBLICATION_SAFETY_AUDIT.md).
+```bash
+PYTHONPATH=$PWD $PY -m src.segmentation.physical_runner \
+    --data-root ../../2026_SKKU_Hackathon/organizer_upload_f4c949c \
+    --output-dir results/phase_h_runs/physical_v1 \
+    --source-commit f4c949c9e2e7ceaceb23821b2ec56145f13abd5b
+$PY scripts/verify_freeze.py --check configs/label_free/v0_freeze.json --reproduce
+```
 
-## References and traceability
+`--check` verifies the SHA-256 of every frozen v0 file. `--reproduce` regenerates four stored v0 masks and compares them bit for bit.
 
-All project claims should trace to a report, table, configuration, or inspected
-publication record. The existing Phase 3A documents retain the available DOI
-and record links; this README intentionally does not add citations or make new
-literature claims.
+### 6.5 Supplementary analyses (`extended/`)
+
+These analyses come from an earlier project stage:
+- `extended/transfer/`: per-channel transfer across materials and positions, on the original 36-image SDM release;
+- `extended/external_validation/`: public external benchmarks (TBM and UO₂ archives from Zenodo; see `config.json`);
+- `extended/adaptive_pilot/`: an exploratory adaptive-routing pilot.
+
+Each script takes the project directory or the cache location as its argument. The external archives are not downloaded automatically.
+
+## 7. Tests and validation
+
+```bash
+$PY -m pytest tests -q
+```
+
+The suite covers:
+- the SmartScan reader;
+- classical segmentation and marker refinement;
+- the synthetic generator (determinism, seed disjointness, connectivity);
+- cross-fitting leakage guards;
+- reconstruction and segmentation metrics;
+- network training on toy inputs;
+- configuration consistency;
+- the v0 freeze record.
+
+Tests that need the organizer dataset or locally generated results are skipped automatically when those files are absent.
+
+## 8. Limitations and reproducibility notes
+
+- **No real ground truth.** Real-data scores are consistency measures. Higher consistency does not imply correct boundaries. PFM is a second acquisition, not a reference.
+- **Synthetic realism.** The synthetic benchmark encodes our assumptions about grain shape and noise. S7 is trained on the same generator, so its synthetic score is in-distribution.
+- **Small sample.** Three positions per material allow descriptive intervals, not composition rankings.
+- **Calibration.** Lengths use the organizer-stated scan size (0.5 µm / 256 px ≈ 1.953 nm/px). Registration between acquisitions is integer-pixel, with ±1–2 px uncertainty propagated in the bootstrap.
+- **Compute.** All results were produced on a CPU-only laptop with reduced training budgets (single networks, short training). SAM 2.1 was evaluated on a subset because of its runtime.
+- **Determinism.** Synthetic data regenerate bit-identically from their seeds. Network training on CPU is seeded, but floating-point results can differ slightly across hardware and library versions.
+
+## 9. References and third-party software
+
+1. Pan, Y., Scheuring, S. et al. SPIDER: self-supervised denoising of AFM trace/retrace data. *Nature Communications* 17, 9955 (2026). https://doi.org/10.1038/s41467-026-76973-8
+2. Oquab, M. et al. DINOv2: Learning Robust Visual Features without Supervision. arXiv:2304.07193 (2023). Code and weights: https://github.com/facebookresearch/dinov2 (Apache-2.0)
+3. Ravi, N. et al. SAM 2: Segment Anything in Images and Videos. arXiv:2408.00714 (2024). Code and weights: https://github.com/facebookresearch/sam2 (Apache-2.0)
+4. Lehtinen, J. et al. Noise2Noise: Learning Image Restoration without Clean Data. arXiv:1803.04189 (ICML 2018).
+5. Krull, A., Buchholz, T.-O., Jug, F. Noise2Void — Learning Denoising from Single Noisy Images. arXiv:1811.10980 (CVPR 2019).
+6. Broaddus, C. et al. Removing structured noise with self-supervised blind-spot networks. ISBI 2020. https://doi.org/10.1109/ISBI45749.2020.9098336
+7. Ronneberger, O., Fischer, P., Brox, T. U-Net: Convolutional Networks for Biomedical Image Segmentation. MICCAI 2015.
+8. Böscke, T. S. et al. Ferroelectricity in hafnium oxide thin films. *Applied Physics Letters* 99, 102903 (2011). https://doi.org/10.1063/1.3634052
+9. Materlik, R., Künneth, C., Kersch, A. The origin of ferroelectricity in Hf₁₋ₓZrₓO₂: A computational investigation and a surface energy model. *Journal of Applied Physics* 117, 134109 (2015). https://doi.org/10.1063/1.4916707
+10. Fumagalli, L., Ferrari, G., Sampietro, M., Gomila, G. Dielectric-constant measurement of thin insulating films at low frequency by nanoscale capacitance microscopy. *Applied Physics Letters* 91, 243110 (2007). https://doi.org/10.1063/1.2821119
+11. van der Walt, S. et al. scikit-image: image processing in Python. *PeerJ* 2, e453 (2014). Pedregosa, F. et al. Scikit-learn: Machine Learning in Python. *JMLR* 12, 2825–2830 (2011).
+
+The pipeline also uses NumPy, SciPy, pandas, tifffile, OpenCV, Matplotlib, PyYAML and PyTorch under their respective open-source licenses.
+
+## 10. Data, results and documents
+
+The organizer-provided TIFF data, all data-derived outputs, and the final research report are **not part of this repository**. The data-derived outputs are masks, reconstructions, real-data tables and real-data figures; the final report contains real-data results. The code runs on user-supplied SmartScan TIFFs placed as described in Section 5.
+
+## 11. License
+
+The original code and documentation of Project 1.17 are released under the [MIT License](LICENSE).
+Copyright (c) 2026 Team Kim (Umar Farooq, Artem, Adewunmi Olaniyi).
+
+The MIT License covers only material the team has the right to license:
+- **Organizer data.** The organizer-provided SmartScan data and other challenge materials are not covered. The team claims no ownership of them, and this license grants no right to redistribute them.
+- **Third-party software and models.** DINOv2, SAM 2, PyTorch and the Python libraries listed above remain under their own licenses. `scripts/setup_grainfuse_env.sh` downloads them from their official sources and does not redistribute them.
+- **Published methods.** Attribution for the referenced methods (Section 9) applies independently of this license.
