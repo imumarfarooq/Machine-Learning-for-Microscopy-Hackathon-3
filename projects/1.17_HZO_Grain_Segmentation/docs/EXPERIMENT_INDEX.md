@@ -20,6 +20,7 @@ included in this branch.
 | HZO Position 2 joint SDM pilot | Exploratory run completed | `python -m src.segmentation.joint_experiment` with the original Phase 3B.1 grid and two independent run directories | Local Windows workspace `outputs/hzo_position2_aux4_aux5_joint/` | Local `report.md` and [project status](PROJECT_STATUS.md#joint-sdm-pilot-on-hzo-position-2) |
 | HZO Position 2 full-field boundary pilot | Technical pilot completed | `python -m src.segmentation.boundary_pilot` with three archived single-channel runs | Local Windows workspace `outputs/hzo_position2_boundary_pilot/` | [Methods and reproducibility](BOUNDARY_PILOT.md), local `report_ru.md` |
 | HZO Position 2 marker refinement | Limited pilot completed | `python -m src.segmentation.marker_pilot` with legacy full-field and three single-channel runs | Local Windows workspace `outputs/hzo_position2_marker_refinement/` | [Settings and run instructions](MARKER_PILOT.md), local `report_ru.md` |
+| HZO Position 2 experimental package | Extracted package verified against its checksum inventory; no separate ZIP binary was present | Preserved source tree `HZO_Experimental_Results/`; local copy `results/HZO_Experimental_Results/` | [Consolidated closeout](../reports/hzo_experimental_results_closeout.md) |
 
 ## Pending challenge work
 
@@ -53,3 +54,9 @@ records sensitivity to stored channel intensities.
 
 Generated images and data-derived outputs require separate publication approval;
 see [Publication safety audit](PUBLICATION_SAFETY_AUDIT.md).
+
+The local HZO Position 2 package preserves the single-channel controls, joint
+SDM pilot, full-field boundary pilot, marker-refinement pilot, configurations,
+and original run records. It excludes original acquisition TIFFs. The extracted
+source and its separate results copy are local-only; the package's candidate
+masks are not expert reference masks.

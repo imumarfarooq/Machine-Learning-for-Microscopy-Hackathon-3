@@ -103,7 +103,8 @@ from publication copies.
 | SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs on HZO Position 2. See [project status](docs/PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2). |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
 | Joint SDM pilot | **EXPLORATORY RUN COMPLETED** | Three methods on HZO Position 2. Registered integration requires independent spatial correspondence. |
-| Full-field boundary and marker pilots | **COMPLETED ON ONE FIELD** | Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2. See the [boundary pilot](docs/BOUNDARY_PILOT.md) and [marker refinement](docs/MARKER_PILOT.md). |
+| Full-field boundary and marker pilots | **COMPLETED ON ONE FIELD** | Archived diagnostics on HZO Position 2; candidate counts and stability are not physical validation. See the [boundary pilot](docs/BOUNDARY_PILOT.md), [marker refinement](docs/MARKER_PILOT.md), and [archive closeout](reports/hzo_experimental_results_closeout.md). |
+| HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | 251-file extracted package, separately copied to ignored `results/HZO_Experimental_Results/`; original acquisition TIFFs are not included. |
 | Channel-effectiveness comparison | **PENDING** | Exploratory cross-channel diagnostics exist; controlled boundary-effectiveness comparison has not been performed |
 | Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
 | Material comparison | **PENDING** | Candidate diagnostics span three materials; validated grain-size comparisons are not available |
@@ -161,7 +162,7 @@ sensitivity, candidate-method agreement, and visual failure cases.
 | Selected adaptive candidates/image | 100–127 |
 | Selected watershed candidates/image | 99–123 |
 | Selected cross-method mask IoU | 0.648–0.931 |
-| Automated tests | 21 passed |
+| Automated tests | 21 passed at Phase 3B.1 closeout; 37 passed on the merged branch locally |
 
 The adaptive method can fragment locally varying intensity structure. Watershed
 is sensitive to smoothing and marker separation, and its selected outputs
@@ -189,6 +190,14 @@ The path-level review inventory is in
 the original TIFFs, every generated result file, saved notebook outputs, and
 data-derived reports, including files excluded from this commit. The inventory
 does not contain TIFF metadata email values and is not a permission grant.
+
+The extracted `HZO_Experimental_Results/` source tree is preserved locally.
+Its 250 checksum-listed files match `CONTENTS_SHA256.csv`; a complete copy is
+at `results/HZO_Experimental_Results/`. The workspace did not contain a
+separate ZIP binary, so the extracted contents were verified, not the ZIP
+container. Both copies are local-only. The package contains derived candidate
+maps, tables, figures, manifests, and reports, not the original acquisition
+TIFFs. See the [consolidated closeout](reports/hzo_experimental_results_closeout.md).
 
 ## Publication scope for this branch
 
@@ -232,7 +241,8 @@ repository root/
 The ignored local `results/` tree separates preprocessing products, figures,
 quality/channel analyses, candidate masks and boundaries, overlays,
 comparison panels, experiment tables, and provenance manifests. It is not
-included in this branch.
+included in this branch. The existing `.gitignore` rule already keeps the
+local experimental-results copy out of Git.
 
 The [experiment index](docs/EXPERIMENT_INDEX.md) maps reports, configurations,
 and generated outputs. The [research methodology](docs/RESEARCH_METHODOLOGY.md)

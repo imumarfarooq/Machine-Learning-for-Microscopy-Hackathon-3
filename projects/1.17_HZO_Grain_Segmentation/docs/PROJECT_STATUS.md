@@ -22,6 +22,7 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
 | Joint SDM segmentation | **EXPLORATORY RUN COMPLETED** | Three variants on the stored HZO Position 2 grids. Registered integration remains pending. |
 | Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. Nine-field expansion awaits pilot review and approval. |
 | Full-field marker refinement | **LIMITED PILOT COMPLETED** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). Refinement reduced candidate counts. Physical accuracy remains unverified. |
+| HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | Extracted archive copy is in ignored `../results/HZO_Experimental_Results/`; original acquisition TIFFs are absent. See [closeout report](../reports/hzo_experimental_results_closeout.md). |
 | Channel-effectiveness comparison | **PENDING** | Exploratory channel similarity exists; controlled boundary-effectiveness testing is pending |
 | Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
 | Material comparison | **PENDING** | Existing material-wise values are candidate diagnostics, not validated grain-size comparisons |
@@ -68,7 +69,11 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
   physical grain counts.
 - Candidate-method mask IoU was 0.648–0.931. This measures algorithm agreement,
   not segmentation accuracy.
-- The complete test suite passed: 21 tests.
+- At Phase 3B.1 closeout, 21 tests passed. After PR #1, the merged project
+  suite contains 37 tests; the current local run passed all 37 with no failures
+  or skips. It emitted 11 deprecation warnings from scikit-image 0.26
+  gray-reconstruction code under NumPy 2.5.5 (deprecated ndarray shape
+  mutation).
 
 The nine-image experiment establishes the Z Height candidate-morphology
 baseline. Physical validation and controlled channel-effectiveness testing
@@ -113,6 +118,38 @@ The local workspace run `outputs/hzo_position2_aux4_aux5_joint/` contains
 the Russian report, manifest, TIFF masks and boundary maps, figures, and
 tables. It includes comparisons against all eight previous configurations
 for each individual channel. See the [experiment index](EXPERIMENT_INDEX.md).
+
+### Archived HZO Position 2 experimental package
+
+The extracted package contains 251 files: 144 TIFF result maps, 42 PNGs,
+41 CSVs, 12 JSONs, eight Markdown files, two YAMLs, one TXT, and one LOG.
+Its 250-entry checksum inventory verifies every listed file. A separate copy
+is preserved in ignored `../results/HZO_Experimental_Results/`; the extracted
+source remains untouched. No separate ZIP binary was present, so ZIP-container
+integrity could not be checked. The package excludes the three original
+acquisition TIFFs; manifests retain their source names and hashes and point
+to absent `external_inputs/` paths.
+
+Single-channel controls use the eight Phase 3B.1 Otsu, adaptive, and
+marker-controlled watershed settings on each channel independently. For the
+selected settings, candidate-region counts are 51/125/99 for Z Height,
+66/144/115 for Aux4, and 152/240/151 for Aux5 (Otsu/adaptive/watershed).
+These counts are algorithm outputs, not physical grain counts.
+
+The full-field pilot reports 901 regions for both watershed variants on
+Z Height, 2,113 on Aux4, and 2,242 on Aux5, with complete coverage by
+construction. Its boundary-frequency maps reflect a small, correlated
+parameter ensemble; they are not probabilities of physical boundaries.
+Marker refinement reduces counts to 459, 658, and 658, respectively, but
+there is no independent reference to establish improved quality. The weak
+pairwise merge accepted zero pairs across 21 runs.
+
+The joint pilot's rank-correlation peak at (+6,+3) pixels conflicts with the
+gradient-correlation peak at zero shift and inconsistent quadrant maxima.
+No shift was used for nominal results. The package demonstrates no validated
+improvement from channel fusion; channels remain separate pending verified
+correspondence and calibration. The [consolidated closeout](../reports/hzo_experimental_results_closeout.md)
+records methods, parameters, negative results, provenance, and limitations.
 
 ### Next milestone: one-field validation feasibility
 
