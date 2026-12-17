@@ -21,7 +21,9 @@ affiliations, or experimental details are inferred here.
 | Acquisitions | 3 positions/material; 9 material-position groups |
 | Channels/group | Z Height, Aux4 (SDM amplitude), Aux5 (SDM phase), KPFM Potential |
 | Source images | 36 single-page `uint8` TIFFs, each 256 × 256 pixels |
-| Phase 3B.1 input | 9 original flattened Z Height TIFFs only |
+| Phase 3B.1 input | Nine original flattened Z Height TIFFs |
+| Local SDM follow-up | Separate Aux4 and Aux5 runs for HZO Position 2 using the Phase 3B.1 grid |
+| Joint SDM pilot | Three candidate methods on the stored Aux4/Aux5 grid for HZO Position 2, with registration and preprocessing sensitivity checks |
 | Current result | Reproducible candidate-morphology diagnostics, not validated segmentation |
 
 ## Research objective
@@ -51,12 +53,11 @@ segmentation methods; assess channel effectiveness for boundary identification;
 and compare grain-size distributions across HZO, HfO₂, ZrO₂, and processing
 conditions where metadata permit.
 
-Current coverage is narrower: the completed Phase 3B.1 experiment segments
-Z Height only. Aux4 and Aux5 are confirmed as SDM amplitude and phase, but
-independent segmentation and controlled channel-effectiveness comparisons
-remain pending. No AFM error/deflection input has been identified. Candidate
-region-size diagnostics are not validated physical grain-size distributions,
-and Positions 1–3 do not have confirmed processing-condition meanings.
+The nine-image Phase 3B.1 experiment covers Z Height. The local follow-up
+applies the same grid independently to Aux4 and Aux5 for HZO Position 2.
+Controlled channel-effectiveness testing requires an independent boundary
+reference. AFM error/deflection data, physical pixel calibration, and
+confirmed processing-condition meanings for Positions 1–3 remain open.
 
 ## Dataset
 
@@ -99,9 +100,10 @@ from publication copies.
 | Phase 3B.1 — Segmentation baselines | **COMPLETED** | Nine-image Z Height-only candidate-segmentation diagnostic experiment |
 | Phase 3B.1 scientific validation | **INCOMPLETE** | Candidate regions are not verified physical grains; no expert masks or independent structural reference |
 | Phase 3B.2 | **DEFERRED** | Revisit after reviewing baseline failure cases and obtaining defensible validation evidence |
-| SDM amplitude/phase segmentation | **NOT STARTED** | Aux4/Aux5 labels are confirmed; independent segmentation has not been performed, and acquisition settings/calibration/units remain incomplete |
+| SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs on HZO Position 2. See [project status](docs/PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2). |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
-| Multimodal integration | **NOT STARTED** | Requires confirmed correspondence, metadata, and evaluated registration |
+| Joint SDM pilot | **EXPLORATORY RUN COMPLETED** | Three methods on HZO Position 2. Registered integration requires independent spatial correspondence. |
+| Full-field boundary and marker pilots | **COMPLETED ON ONE FIELD** | Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2. See the [boundary pilot](docs/BOUNDARY_PILOT.md) and [marker refinement](docs/MARKER_PILOT.md). |
 | Channel-effectiveness comparison | **PENDING** | Exploratory cross-channel diagnostics exist; controlled boundary-effectiveness comparison has not been performed |
 | Candidate region-size analysis | **PARTIAL** | Pixel-area diagnostics exist; equivalent diameters and calibrated physical sizes are not established |
 | Material comparison | **PENDING** | Candidate diagnostics span three materials; validated grain-size comparisons are not available |
@@ -292,6 +294,36 @@ It writes labels, boundaries, overlays, figures, tables, and provenance to
 `results/phase3b_baselines/`. Experimental parameters are never inferred from
 filenames or tuned silently per image.
 
+The runner defaults to `Z Height`. To apply the same grid independently to
+SDM amplitude or phase for HZO Position 2, run from the project directory
+using the Python interpreter in your project environment.
+
+```bash
+python -m src.segmentation.experiment_runner --material HZO --position "Position 2" --channel Aux4 --output-dir results/hzo_position2_aux4
+python -m src.segmentation.experiment_runner --material HZO --position "Position 2" --channel Aux5 --output-dir results/hzo_position2_aux5
+```
+
+Each explicit output directory must be new. The CSVs and manifests identify
+the source channel. For Aux4 and Aux5, `intensity_robustness_audit.csv` records
+the same sensitivity diagnostics on the stored channel intensity.
+
+Run the joint SDM pilot from the project directory using the two independent
+output directories. Point the command at a new destination.
+
+```bash
+python -m src.segmentation.joint_experiment --aux4-results results/hzo_position2_aux4 --aux5-results results/hzo_position2_aux5 --output-dir results/hzo_position2_joint
+```
+
+The pilot compares mask intersection and two edge-driven watersheds. It
+reports correspondence checks and sensitivity to preprocessing and Aux5
+translations. The masks use the original pixel grids. See [project status](docs/PROJECT_STATUS.md#joint-sdm-pilot-on-hzo-position-2).
+
+The [full-field boundary pilot](docs/BOUNDARY_PILOT.md) uses the archived
+single-channel runs as controls. The [marker refinement pilot](docs/MARKER_PILOT.md)
+follows it with a fixed spacing and depth diagnostic and a weak-boundary
+merge check. The next scientific milestone is to evaluate one matched
+reference field before selecting a setting or expanding the analysis.
+
 ## Scientific limitations
 
 - No expert-annotated ground-truth masks are confirmed.
@@ -301,9 +333,8 @@ filenames or tuned silently per image.
 - The supplied channel legend identifies Aux4 as SDM amplitude and Aux5 as
   SDM phase. Their acquisition settings, calibration, units, and detailed
   channel correspondence remain unconfirmed.
-- Independent segmentation of SDM amplitude/phase and analysis of the AFM
-  error/deflection signal have not been performed; no error/deflection input
-  has been identified.
+- The independent SDM runs cover HZO Position 2. The AFM error/deflection
+  signal remains unavailable for analysis.
 - Multichannel comparison or fusion requires confirmed field-of-view
   correspondence and evaluated registration, not merely equal image shapes.
 - The meaning of Positions 1–3 and any processing-condition comparison are
@@ -320,9 +351,8 @@ filenames or tuned silently per image.
 2. **Obtain validation evidence:** determine whether expert boundary masks or
    correlated structural measurements are available. Keep all existing
    Phase 3B.1 outputs labelled as candidate morphology until then.
-3. **Segment channels independently:** apply recorded methods to confirmed
-   SDM amplitude (Aux4) and phase (Aux5); do not infer physical boundaries
-   from channel labels alone.
+3. **Review the SDM pilot:** use the HZO Position 2 overlays to prepare the
+   independent reference review and document candidate failure cases.
 4. **Compare channel effectiveness:** use a controlled, predeclared comparison
    against an independent boundary reference. Pairwise image similarity is not
    a boundary-effectiveness result.
