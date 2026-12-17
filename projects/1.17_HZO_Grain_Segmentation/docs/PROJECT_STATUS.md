@@ -25,8 +25,8 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
 | Independent SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs for HZO Position 2 with the unchanged eight-setting grid |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
 | Joint SDM segmentation | **EXPLORATORY RUN COMPLETED** | Three variants on the stored HZO Position 2 grids. Registered integration remains pending. |
-| Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. The subsequent nine-field transfer used the single-scale control and refined markers. |
-| Full-field marker refinement | **LIMITED PILOT AND REFINED TRANSFER COMPLETED** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). Refinement reduced candidate counts. Physical accuracy remains unverified. |
+| Full-field boundary segmentation | **TECHNICAL PILOT COMPLETED** | HZO Position 2, three channels independently. High candidate fragmentation. The nine-field transfer reported by the PR author used the single-scale control and refined markers; its outputs are not in the repository and were not verified locally. |
+| Full-field marker refinement | **LIMITED PILOT COMPLETED; NINE-FIELD REFINED TRANSFER REPORTED BY PR AUTHOR, NOT VERIFIED LOCALLY** | [HZO Position 2 spacing and weak-boundary diagnostics](MARKER_PILOT.md). The nine-field refined transfer outputs are not in the repository. The joint and weak-boundary checks remain limited to HZO Position 2. Physical accuracy remains unverified. |
 | HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | Extracted archive copy is in ignored `../results/HZO_Experimental_Results/`; original acquisition TIFFs are absent. See [closeout report](../reports/hzo_experimental_results_closeout.md). |
 | Channel-effectiveness comparison | **PENDING** | Exploratory channel similarity exists; controlled boundary-effectiveness testing is pending |
 | Candidate region-size analysis | **PARTIAL** | Pixel areas and equivalent diameters are available for three channels on nine fields. Physical calibration remains unverified. |
@@ -75,7 +75,7 @@ this branch. See the [publication inventory](PUBLICATION_INVENTORY.csv).
 - Candidate-method mask IoU was 0.648–0.931. This measures algorithm agreement,
   not segmentation accuracy.
 - At Phase 3B.1 closeout, 21 tests passed. After PR #1, the merged project
-  suite contains 37 tests; the current local run passed all 37 with no failures
+  suite contains 49 tests; the current local run passed all 49 with no failures
   or skips. It emitted 11 deprecation warnings from scikit-image 0.26
   gray-reconstruction code under NumPy 2.5.5 (deprecated ndarray shape
   mutation).

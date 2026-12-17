@@ -108,7 +108,7 @@ from publication copies.
 | SDM amplitude/phase segmentation | **PILOT COMPLETED** | Separate Aux4 and Aux5 runs on HZO Position 2. See [project status](docs/PROJECT_STATUS.md#independent-sdm-pilot-on-hzo-position-2). |
 | AFM error/deflection analysis | **NOT STARTED** | Corresponding source data has not been identified |
 | Joint SDM pilot | **EXPLORATORY RUN COMPLETED** | Three methods on HZO Position 2. Registered integration requires independent spatial correspondence. |
-| Full-field boundary and marker pilots | **PILOT AND TRANSFER COMPLETE** | Archived diagnostics on HZO Position 2; candidate counts and stability are not physical validation. Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2 and the nine-field transfer. See the [boundary pilot](docs/BOUNDARY_PILOT.md), [marker refinement](docs/MARKER_PILOT.md) and [extended analysis](extended/README.md). |
+| Full-field boundary and marker pilots | **PILOT COMPLETED; NINE-FIELD TRANSFER REPORTED BY PR AUTHOR, NOT VERIFIED LOCALLY** | The nine-field refined transfer outputs are not in the repository and were not verified locally. The joint and weak-boundary checks remain limited to HZO Position 2. Archived diagnostics on HZO Position 2; candidate counts and stability are not physical validation. Independent Z Height, Aux4, and Aux5 diagnostics on HZO Position 2 and the nine-field transfer. See the [boundary pilot](docs/BOUNDARY_PILOT.md), [marker refinement](docs/MARKER_PILOT.md) and [extended analysis](extended/README.md). |
 | HZO Position 2 experimental package | **LOCAL, HASH-VERIFIED** | 251-file extracted package, separately copied to ignored `results/HZO_Experimental_Results/`; original acquisition TIFFs are not included. |
 | Channel-effectiveness comparison | **PENDING** | Exploratory cross-channel diagnostics exist; controlled boundary-effectiveness comparison has not been performed |
 | Candidate region-size analysis | **PARTIAL** | Pixel areas and equivalent diameters are available for three channels on nine fields. Physical calibration remains unverified. |
@@ -167,7 +167,7 @@ sensitivity, candidate-method agreement, and visual failure cases.
 | Selected adaptive candidates/image | 100–127 |
 | Selected watershed candidates/image | 99–123 |
 | Selected cross-method mask IoU | 0.648–0.931 |
-| Automated tests | 21 passed at Phase 3B.1 closeout; 37 passed on the merged branch locally |
+| Automated tests | 21 passed at Phase 3B.1 closeout; 49 passed on the merged branch locally |
 
 The adaptive method can fragment locally varying intensity structure. Watershed
 is sensitive to smoothing and marker separation, and its selected outputs
