@@ -1,7 +1,7 @@
 # Grain Segmentation in HfO₂-Based Thin Films Using Scanning Dielectric Microscopy
 
 **Team Kim · Project 1.17 · [Machine Learning for Microscopy Hackathon 3](https://kaliningroup.github.io/mic_hackathon_3/)**<br>
-Team members: Umar Farooq, Artem, Adewunmi Olaniyi<br>
+Team members: Umar Farooq, Artem Didenko, Adewunmi Olaniyi<br>
 Challenge provided by Prof. Yunseok Kim (Yunseok Kim Group, Sungkyunkwan University)
 
 [**Project code and documentation →**](projects/1.17_HZO_Grain_Segmentation/) · [Representative result](#representative-segmentation-result) · [Key findings](#key-findings) · [Installation](#installation-and-reproduction) · [License](#license)
@@ -166,7 +166,7 @@ The [project README](projects/1.17_HZO_Grain_Segmentation/README.md) gives the c
 
 ## License
 
-The Project 1.17 code and documentation in [`projects/1.17_HZO_Grain_Segmentation/`](projects/1.17_HZO_Grain_Segmentation/) are released under the [MIT License](projects/1.17_HZO_Grain_Segmentation/LICENSE), © 2026 Team Kim (Umar Farooq, Artem, Adewunmi Olaniyi).
+The Project 1.17 code and documentation in [`projects/1.17_HZO_Grain_Segmentation/`](projects/1.17_HZO_Grain_Segmentation/) are released under the [MIT License](projects/1.17_HZO_Grain_Segmentation/LICENSE), © 2026 Team Kim (Umar Farooq, Artem Didenko, Adewunmi Olaniyi).
 
 The license does not cover organizer-provided datasets or materials, including `2026_SKKU_Hackathon/` and `[ Channel Information ].txt`. Third-party software and models (DINOv2, SAM 2, PyTorch and the Python libraries used) remain under their own licenses.
 
