@@ -264,7 +264,7 @@ The organizer-provided TIFF data, all data-derived outputs, and the final resear
 ## 11. License
 
 The original code and documentation of Project 1.17 are released under the [MIT License](LICENSE).
-Copyright (c) 2026 Team Kim (Umar Farooq, Artem, Adewunmi Olaniyi).
+Copyright (c) 2026 Team Kim (Umar Farooq, Artem Didenko, Adewunmi Olaniyi).
 
 The MIT License covers only material the team has the right to license:
 - **Organizer data.** The organizer-provided SmartScan data and other challenge materials are not covered. The team claims no ownership of them, and this license grants no right to redistribute them.
